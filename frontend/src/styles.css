@@ -852,6 +852,18 @@ select {
   color: inherit;
 }
 
+.photo-credits summary {
+  cursor: pointer;
+}
+
+.photo-credits ul {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.15rem;
+}
+
 .foot {
   display: flex;
   flex-direction: column;

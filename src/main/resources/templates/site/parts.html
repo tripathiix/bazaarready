@@ -267,6 +267,8 @@
         .extra-highlight .lead { color: #ffffff; }
         .extra-list { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: 0.4rem; font-size: 1.1rem; }
         .credits { font-size: 0.8rem; }
+        .credits summary { cursor: pointer; display: inline-block; }
+        .credits ul { margin: 0.4rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.15rem; }
         .credits a { color: var(--muted); }
         footer { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 0 1rem 2.5rem; }
         /* Practical details (how to order, rules, contact) sit at the end in smaller type. */
@@ -784,9 +786,10 @@
         </section>
     </div>
     <p><span th:text="${shop.name()}">Name</span> · Made with BazaarReady</p>
-    <p class="credits" th:if="${!credits.isEmpty()}">Photos:
-        <th:block th:each="c, it : ${credits}"><a th:href="${c.pageUrl()}" rel="noopener" th:text="${c.photographer()}">Name</a><span th:if="${c.licence()}"> (<a th:href="${c.licenceUrl()}" rel="noopener license" th:text="${c.licence()}">CC BY</a>)</span> <span th:text="${'via ' + c.source()}">via Pexels</span><span th:unless="${it.last}">; </span></th:block>
-    </p>
+    <details class="credits" th:if="${!credits.isEmpty()}">
+        <summary>Photo credits</summary>
+        <ul><li th:each="c : ${credits}"><a th:href="${c.pageUrl()}" rel="noopener" th:text="${c.photographer()}">Name</a> (<span th:text="${c.source()}">Openverse</span><th:block th:if="${c.licence()}">, <a th:href="${c.licenceUrl()}" rel="noopener license" th:text="${c.licence()}">CC BY</a></th:block>)</li></ul>
+    </details>
     <!-- Read this shop in your language: offered from the browser's language and the visitor's country,
          never switched by itself. Prices, names and numbers are kept exactly (kind=site). -->
     <script src="/lang-offer.js" th:attr="nonce=${cspNonce}"></script>

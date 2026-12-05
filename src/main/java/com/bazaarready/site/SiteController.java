@@ -655,6 +655,17 @@ class SiteController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
+    /** Stock photos found on Openverse, copied here so pages never depend on the original image host. */
+    @GetMapping("/stock-photo/{key}")
+    @ResponseBody
+    ResponseEntity<byte[]> stockPhoto(@PathVariable String key, @org.springframework.web.bind.annotation.RequestParam(defaultValue = "") String size) {
+        return images.stockFile(key, "thumb".equals(size))
+                .map(bytes -> ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
+                        .cacheControl(CacheControl.maxAge(java.time.Duration.ofDays(30)).cachePublic())
+                        .header("X-Content-Type-Options", "nosniff").body(bytes))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @ExceptionHandler(NotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     String notFound() {

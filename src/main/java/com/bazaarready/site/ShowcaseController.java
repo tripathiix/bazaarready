@@ -14,7 +14,7 @@ import java.util.UUID;
 class ShowcaseController {
 
     /** Search words for the example shopfronts, in the order the home page shows them. */
-    private static final List<String> EXAMPLES = List.of("cupcakes bakery display", "students classroom teacher",
+    static final List<String> EXAMPLES = List.of("cupcakes bakery display", "students classroom teacher",
             "camera lens photographer");
 
     record Photo(String url, String credit, String creditUrl, String licence, String source) {

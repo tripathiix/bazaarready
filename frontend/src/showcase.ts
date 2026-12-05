@@ -55,12 +55,12 @@ export function useShowcase(refreshKey: number) {
 
 /** Handwritten notes and gallery wording in each language. */
 export const NOTES: Record<LanguageCode, { talk: string; gallery: string; galleryHint: string; photos: string }> = {
-  en: { talk: "Just talk. We'll do the typing.", gallery: "Fresh from the bazaar", galleryHint: "Sites people built here. Open one.", photos: "Photos" },
-  hi: { talk: "बस बोलिए, लिखना हम कर लेंगे।", gallery: "बाज़ार से ताज़ा", galleryHint: "यहाँ बनी वेबसाइटें। कोई भी खोलकर देखिए।", photos: "फ़ोटो" },
+  en: { talk: "Just talk. We'll do the typing.", gallery: "Fresh from the bazaar", galleryHint: "Sites people built here. Open one.", photos: "Photo credits" },
+  hi: { talk: "बस बोलिए, लिखना हम कर लेंगे।", gallery: "बाज़ार से ताज़ा", galleryHint: "यहाँ बनी वेबसाइटें। कोई भी खोलकर देखिए।", photos: "फ़ोटो क्रेडिट" },
   kn: { talk: "ಸುಮ್ಮನೆ ಮಾತಾಡಿ, ಬರೆಯುವುದು ನಮ್ಮ ಕೆಲಸ.", gallery: "ಬಜಾರಿನಿಂದ ಹೊಸದು", galleryHint: "ಇಲ್ಲಿ ಮಾಡಿದ ವೆಬ್‌ಸೈಟ್‌ಗಳು. ಒಂದನ್ನು ತೆರೆಯಿರಿ.", photos: "ಫೋಟೋಗಳು" },
   ta: { talk: "பேசுங்கள் போதும், எழுதுவது எங்கள் வேலை.", gallery: "சந்தையிலிருந்து புதியவை", galleryHint: "இங்கே உருவான இணையதளங்கள். ஒன்றைத் திறந்து பாருங்கள்.", photos: "புகைப்படங்கள்" },
   te: { talk: "మాట్లాడండి చాలు, రాయడం మా పని.", gallery: "బజారు నుండి తాజాగా", galleryHint: "ఇక్కడ తయారైన వెబ్‌సైట్లు. ఒకటి తెరిచి చూడండి.", photos: "ఫోటోలు" },
-  mr: { talk: "फक्त बोला, लिहायचं काम आमचं.", gallery: "बाजारातून ताजं", galleryHint: "इथे बनलेल्या वेबसाइट्स. एखादी उघडून पहा.", photos: "फोटो" },
+  mr: { talk: "फक्त बोला, लिहायचं काम आमचं.", gallery: "बाजारातून ताजं", galleryHint: "इथे बनलेल्या वेबसाइट्स. एखादी उघडून पहा.", photos: "फोटो श्रेय" },
   bn: { talk: "শুধু বলুন, লেখার কাজ আমাদের।", gallery: "বাজার থেকে টাটকা", galleryHint: "এখানে তৈরি ওয়েবসাইট। একটা খুলে দেখুন।", photos: "ছবি" },
-  gu: { talk: "બસ બોલો, લખવાનું કામ અમારું.", gallery: "બજારમાંથી તાજું", galleryHint: "અહીં બનેલી વેબસાઇટ્સ. એક ખોલીને જુઓ.", photos: "ફોટા" },
+  gu: { talk: "બસ બોલો, લખવાનું કામ અમારું.", gallery: "બજારમાંથી તાજું", galleryHint: "અહીં બનેલી વેબસાઇટ્સ. એક ખોલીને જુઓ.", photos: "ફોટો ક્રેડિટ" },
 };

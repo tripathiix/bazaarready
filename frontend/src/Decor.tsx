@@ -166,16 +166,17 @@ export function PhotoCredits({ photos, label }: { photos: Photo[]; label: string
   const unique = photos.filter((p) => p.credit && !seen.has(p.credit) && seen.add(p.credit));
   if (unique.length === 0) return null;
   return (
-    <p className="photo-credits">
-      {label}:{" "}
-      {unique.map((p, i) => (
-        <span key={p.credit}>
-          <a href={p.creditUrl ?? undefined} target="_blank" rel="noreferrer">{p.credit}</a>
-          {p.licence ? ` (${p.licence})` : ""} via {p.source}
-          {i < unique.length - 1 ? "; " : ""}
-        </span>
-      ))}
-    </p>
+    <details className="photo-credits">
+      <summary>{label}</summary>
+      <ul>
+        {unique.map((p) => (
+          <li key={p.credit}>
+            <a href={p.creditUrl ?? undefined} target="_blank" rel="noreferrer">{p.credit}</a>
+            {" "}({p.source}{p.licence ? `, ${p.licence}` : ""})
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 
