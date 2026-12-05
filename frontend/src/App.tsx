@@ -176,9 +176,19 @@ export default function App() {
   }, [changeKeyFromUrl]);
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("session");
+    const query = new URLSearchParams(window.location.search);
+    const id = query.get("session");
     if (id && /^[0-9a-f-]{36}$/.test(id)) {
-      getSession(id).then(setSession).catch(() => undefined);
+      getSession(id)
+        .then((found) => {
+          setSession(found);
+          // Back from signing in to publish: finish the publish the owner already asked for.
+          if (query.get("publish") === "1" && found.status === "WAITING_APPROVAL") {
+            window.history.replaceState(null, "", `/?session=${id}`);
+            void run(() => sendApproval(id, true));
+          }
+        })
+        .catch(() => undefined);
     }
   }, []);
 
@@ -382,7 +392,7 @@ export default function App() {
                   </button>
                 </form>
               ) : (
-                me?.authForBuilding && <a href="/login">{u.signIn}</a>
+                <a href="/login">{u.signIn}</a>
               )}
             </nav>
             <OpenSign />
@@ -819,8 +829,20 @@ export default function App() {
                   </form>
                 )}
 
+                {!me?.signedIn && <p className="hint">{u.signInToPublish}</p>}
                 <div className="row">
-                  <button type="button" className="button primary" onClick={() => void run(() => sendApproval(session.id, true))}>
+                  <button
+                    type="button"
+                    className="button primary"
+                    onClick={() => {
+                      // Preview is open to everyone; putting a site live needs an account, so the site has an owner.
+                      if (!me?.signedIn) {
+                        window.location.href = `/publish-signin?session=${session.id}`;
+                        return;
+                      }
+                      void run(() => sendApproval(session.id, true));
+                    }}
+                  >
                     {t.publish}
                   </button>
                   <button type="button" className="button" onClick={() => void run(() => sendApproval(session.id, false))}>

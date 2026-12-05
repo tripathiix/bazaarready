@@ -129,6 +129,7 @@
             <a href="/features" th:classappend="${active == 'features'} ? 'on'" th:attr="aria-current=${active == 'features'} ? 'page'">Features</a>
             <a href="/contact" th:classappend="${active == 'contact'} ? 'on'" th:attr="aria-current=${active == 'contact'} ? 'page'">Contact</a>
             <a href="/account">My dashboard</a>
+            <a href="/login" data-sign-in>Sign in</a>
             <a class="cta-small" href="/">Build my website</a>
             <select class="lang-pick" aria-label="Language" data-pagelang-pick translate="no">
                 <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option>
@@ -148,6 +149,12 @@
     <span class="foot-geo">Language suggestions use <a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a></span>
     <script src="/lang-offer.js" th:attr="nonce=${cspNonce}"></script>
     <script th:replace="~{pages/parts :: pagelang}"></script>
+    <script th:attr="nonce=${cspNonce}">
+        // Hide "Sign in" for someone already signed in.
+        fetch("/api/me").then(function (r) { return r.ok ? r.json() : null; }).then(function (me) {
+            if (me && me.signedIn) document.querySelectorAll("[data-sign-in]").forEach(function (a) { a.remove(); });
+        }).catch(function () {});
+    </script>
 </footer>
 
 <!--
