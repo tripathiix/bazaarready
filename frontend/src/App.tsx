@@ -435,7 +435,7 @@ export default function App() {
         </div>
 
         <div className="wrap">
-          <Shutters labels={extra.shutters} hint={extra.shutterHint} allOpen={!!live} photos={showcase?.examples ?? [null, null, null]} />
+          <Shutters labels={extra.shutters} hint={extra.shutterHint} allOpen={!!live} photos={showcase?.examples ?? [null, null, null]} openLabel={h.openSite} />
         </div>
       </header>
 
