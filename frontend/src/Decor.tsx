@@ -51,13 +51,18 @@ export function OpenSign() {
 
 const SHUTTER_THEMES = ["rani", "indigo", "leaf"] as const;
 
-/** Three shopfronts. Each shutter rolls up when pressed to show the kind of site inside. */
+/** The sample site behind each shutter: home bakery, tuition classes, photo studio. */
+const SHUTTER_SITES = ["/s/bloom-and-bake", "/s/lakshmi-maths-mysuru", "/s/farah-frames-nairobi"] as const;
+
+/** Three shopfronts. The first press rolls a shutter up; pressing an open shop goes to its sample site. */
 export function Shutters({
   labels,
   hint,
   allOpen,
   photos,
+  openLabel,
 }: {
+  openLabel: string;
   labels: [string, string, string];
   hint: string;
   allOpen: boolean;
@@ -75,10 +80,19 @@ export function Shutters({
     ]);
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [touched]);
-  const toggle = (i: number) => {
+  const press = (i: number) => {
+    if (allOpen) {
+      // The visitor has just published a site: keep the builder and show the sample in a new tab.
+      window.open(SHUTTER_SITES[i], "_blank", "noopener");
+      return;
+    }
+    if (open[i]) {
+      window.location.assign(SHUTTER_SITES[i]);
+      return;
+    }
     setTouched(true);
     setPeek(-1);
-    setOpen((current) => current.map((value, k) => (k === i ? !value : value)));
+    setOpen((current) => current.map((value, k) => (k === i ? true : value)));
   };
   return (
     <section className="shutters" aria-label={hint}>
@@ -96,8 +110,8 @@ export function Shutters({
               key={i}
               type="button"
               className={`shopfront front-${SHUTTER_THEMES[i]} ${isOpen ? "is-open" : ""} ${peek === i && !isOpen ? "peek" : ""}`}
-              aria-pressed={isOpen}
-              onClick={() => toggle(i)}
+              aria-label={isOpen ? `${label}: ${openLabel}` : label}
+              onClick={() => press(i)}
             >
               <span className="awning" />
               {photos[i] && <img className="inside-photo" src={photos[i]!.url} alt="" loading="lazy" />}
@@ -110,7 +124,7 @@ export function Shutters({
                   <span />
                   <span />
                 </span>
-                <span className="mini-button" />
+                {isOpen && <span className="mini-open">{openLabel}</span>}
               </span>
               <span className="shutter">
                 <span className="shutter-name">{label}</span>
