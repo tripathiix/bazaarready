@@ -126,7 +126,25 @@ class PagesController {
             }
         }
         images.ensureLater(missing);
-        return designs;
+        return mixLayouts(designs);
+    }
+
+    /**
+     * Orders the cards one layout at a time (the first sample of every layout, then the second of each, and
+     * so on), so neighbouring cards never share a layout.
+     */
+    private static List<Design> mixLayouts(List<Design> designs) {
+        Map<String, java.util.ArrayDeque<Design>> byLayout = new java.util.LinkedHashMap<>();
+        designs.forEach(d -> byLayout.computeIfAbsent(d.layout(), k -> new java.util.ArrayDeque<>()).add(d));
+        List<Design> mixed = new ArrayList<>();
+        while (mixed.size() < designs.size()) {
+            for (java.util.ArrayDeque<Design> queue : byLayout.values()) {
+                if (!queue.isEmpty()) {
+                    mixed.add(queue.poll());
+                }
+            }
+        }
+        return mixed;
     }
 
     /** The filter group for a sample, from what kind of business it is. */

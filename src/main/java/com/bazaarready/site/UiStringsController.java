@@ -42,6 +42,12 @@ public class UiStringsController {
     private static final Logger log = LoggerFactory.getLogger(UiStringsController.class);
     private static final int MAX_BYTES = 60_000;
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{[a-zA-Z]+\\}");
+    /** Translation calls wait on Claude, not the CPU, so they get their own pool instead of the small shared one. */
+    private static final java.util.concurrent.ExecutorService WORKERS = java.util.concurrent.Executors.newFixedThreadPool(16, r -> {
+        Thread t = new Thread(r, "translate");
+        t.setDaemon(true);
+        return t;
+    });
 
     private final ClaudeClient claude;
     private final ObjectMapper json;
@@ -70,6 +76,9 @@ public class UiStringsController {
         if (!source.isObject()) {
             return ResponseEntity.badRequest().build();
         }
+        if (allTextArrays(source)) {
+            return ResponseEntity.ok(translateLines(source, language, site));
+        }
         MessageDigest digest = MessageDigest.getInstance("SHA-256");
         if (site) {
             digest.update("site:".getBytes(StandardCharsets.UTF_8)); // kept apart from builder translations
@@ -87,7 +96,7 @@ public class UiStringsController {
         for (Iterator<Map.Entry<String, JsonNode>> it = source.fields(); it.hasNext(); ) {
             Map.Entry<String, JsonNode> part = it.next();
             keys.add(part.getKey());
-            parts.add(CompletableFuture.supplyAsync(() -> translatePart(part.getValue(), language, site)));
+            parts.add(CompletableFuture.supplyAsync(() -> translatePart(part.getValue(), language, site), WORKERS));
         }
         boolean complete = true;
         for (int i = 0; i < keys.size(); i++) {
@@ -103,6 +112,86 @@ public class UiStringsController {
                     code, hash, result.toString());
         }
         return ResponseEntity.ok(result);
+    }
+
+    /** True when every part is a list of plain strings: the shape pages send, which can be cached line by line. */
+    private static boolean allTextArrays(JsonNode source) {
+        if (source.isEmpty()) {
+            return false;
+        }
+        for (JsonNode part : (Iterable<JsonNode>) source::elements) {
+            if (!part.isArray()) {
+                return false;
+            }
+            for (JsonNode line : part) {
+                if (!line.isTextual()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static String lineHash(String text) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /**
+     * Translates a page line by line: lines translated before (on any page) come from the database at once,
+     * and only the new ones go to Claude, in parallel parts of 30. Same reply shape as the request.
+     */
+    private ObjectNode translateLines(JsonNode source, Languages.Language language, boolean site) {
+        String kind = site ? "site" : "ui";
+        String code = language.code();
+        Map<String, String> known = new java.util.HashMap<>();
+        java.util.LinkedHashSet<String> unique = new java.util.LinkedHashSet<>();
+        source.elements().forEachRemaining(part -> part.forEach(line -> unique.add(line.asText())));
+        Map<String, String> byHash = new java.util.HashMap<>();
+        unique.forEach(t -> byHash.put(lineHash(t), t));
+        jdbc.query("select hash, translated from ui_string_line where language = ? and kind = ? and hash = any (?)",
+                rs -> {
+                    String text = byHash.get(rs.getString(1).trim());
+                    if (text != null) {
+                        known.put(text, rs.getString(2));
+                    }
+                }, code, kind, byHash.keySet().toArray(new String[0]));
+
+        List<String> missing = unique.stream().filter(t -> !known.containsKey(t)).toList();
+        List<CompletableFuture<Void>> jobs = new ArrayList<>();
+        // Small parts, all at once: a new page is ready in about the time of one short Claude reply.
+        for (int i = 0; i < missing.size(); i += 15) {
+            List<String> chunk = missing.subList(i, Math.min(missing.size(), i + 15));
+            jobs.add(CompletableFuture.runAsync(() -> {
+                ArrayNode english = json.createArrayNode();
+                chunk.forEach(english::add);
+                JsonNode translated = translatePart(english, language, site);
+                JsonNode merged = merge(english, translated);
+                for (int k = 0; k < chunk.size(); k++) {
+                    String out = merged.get(k).asText();
+                    boolean got = translated != null && translated.isArray() && k < translated.size()
+                            && out.equals(translated.get(k).asText());
+                    synchronized (known) {
+                        known.put(chunk.get(k), out);
+                    }
+                    if (got) {
+                        jdbc.update("insert into ui_string_line (language, kind, hash, translated) values (?, ?, ?, ?) on conflict do nothing",
+                                code, kind, lineHash(chunk.get(k)), out);
+                    }
+                }
+            }, WORKERS));
+        }
+        jobs.forEach(CompletableFuture::join);
+
+        ObjectNode result = json.createObjectNode();
+        source.fields().forEachRemaining(e -> {
+            ArrayNode out = result.putArray(e.getKey());
+            e.getValue().forEach(line -> out.add(known.getOrDefault(line.asText(), line.asText())));
+        });
+        return result;
     }
 
     /**
