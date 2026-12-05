@@ -623,6 +623,29 @@
             @keyframes bob3d { 50% { translate: 0 -12px; } }
             .p-art .p-bub.b, .p-art .p-bub.d { animation-duration: 10s; animation-direction: reverse; }
         }
+
+        /* Phones: smaller text and slimmer banners, so the shop's name and products show without scrolling. */
+        @media (max-width: 600px) {
+            body { font-size: 0.95rem; }
+            .sample-bar { font-size: 0.76rem; padding: 0.35rem 0.7rem; line-height: 1.4; }
+            .haggle-ribbon { font-size: 0.8rem; padding: 0.3rem 0.7rem; }
+            .bar { flex-wrap: wrap; align-items: center; gap: 0.35rem 0.6rem; padding-top: 0.5rem; padding-bottom: 0.4rem; }
+            .bar .brand { font-size: 1.15rem; }
+            .bar .open-pill { margin: 0; }
+            .links { order: 1; flex-basis: 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 0.9rem; font-size: 0.9rem; scrollbar-width: none; padding-bottom: 0.15rem; }
+            .links::-webkit-scrollbar { display: none; }
+            .links a { white-space: nowrap; flex: none; }
+            .links a.pill { padding: 0.25rem 0.8rem; }
+            h1, .hero-magazine h1, .hero-noir h1, .hero-poppy h1, .hero-gradient h1, .hero-globe h1, .b-main h1, .hero-mart h1 {
+                font-size: clamp(1.9rem, 9vw, 2.4rem); line-height: 1.08; }
+            h2 { font-size: 1.3rem; margin-bottom: 0.8rem; }
+            .tagline { font-size: 1rem; }
+            .lead, .extra-list { font-size: 0.98rem; }
+            .card h3 { font-size: 1.02rem; }
+            .amount, .layout-mart .amount, .layout-listing .card .amount { font-size: 1.15rem; }
+            .menu-board-title, .hg-offer { font-size: 1.25rem; }
+            .sign-word { font-size: clamp(1.8rem, 8vw, 2.4rem); }
+        }
     </style>
 </head>
 

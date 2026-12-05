@@ -60,6 +60,16 @@
         bar.style.cssText = "display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0.5rem;" +
             "padding:0.55rem 2.6rem 0.55rem 0.9rem;background:#1f2a5c;color:#ffffff;font:500 15px/1.3 system-ui,sans-serif;" +
             "position:relative;z-index:60;text-align:center";
+        var phone = window.matchMedia && window.matchMedia("(max-width: 600px)").matches;
+        if (phone) {
+            // One slim row that scrolls sideways, instead of two tall rows above the shop.
+            bar.style.flexWrap = "nowrap";
+            bar.style.overflowX = "auto";
+            bar.style.justifyContent = "flex-start";
+            bar.style.gap = "0.4rem";
+            bar.style.padding = "0.4rem 2.4rem 0.4rem 0.7rem";
+            bar.style.scrollbarWidth = "none";
+        }
         var globe = document.createElement("span");
         globe.textContent = "🌐";
         globe.setAttribute("aria-hidden", "true");
@@ -70,7 +80,8 @@
             b.lang = code;
             b.textContent = nativeName(code);
             b.style.cssText = "font:600 15px/1.2 system-ui,sans-serif;padding:0.35rem 0.85rem;border-radius:999px;border:0;" +
-                "background:#ffffff;color:#1f2a5c;cursor:pointer";
+                "background:#ffffff;color:#1f2a5c;cursor:pointer;white-space:nowrap;flex:none" +
+                (phone ? ";font-size:13px;padding:0.25rem 0.65rem" : "");
             b.addEventListener("click", function () { dismiss(); bar.remove(); options.onPick(code); });
             bar.appendChild(b);
         });
