@@ -187,6 +187,20 @@ export default function App() {
             window.history.replaceState(null, "", `/?session=${id}`);
             void run(() => sendApproval(id, true));
           }
+          // Back from signing in to test: start the test the owner already asked for, on their dashboard.
+          if (query.get("test") === "1" && found.ownerPath) {
+            window.history.replaceState(null, "", `/?session=${id}`);
+            const form = document.createElement("form");
+            form.method = "post";
+            form.action = `${found.ownerPath}/test`;
+            const token = document.createElement("input");
+            token.type = "hidden";
+            token.name = "_csrf";
+            token.value = csrfToken();
+            form.appendChild(token);
+            document.body.appendChild(form);
+            form.submit();
+          }
         })
         .catch(() => undefined);
     }
@@ -823,7 +837,20 @@ export default function App() {
                   </p>
                 )}
                 {session.ownerPath && (
-                  <form className="test-first" method="post" action={`${session.ownerPath}/test`} target="_blank">
+                  <form
+                    className="test-first"
+                    method="post"
+                    action={`${session.ownerPath}/test`}
+                    target="_blank"
+                    onSubmit={(event) => {
+                      // Tests run on the owner's private dashboard, which needs an account. Sign in first,
+                      // then come back to this chat, which starts the test.
+                      if (!me?.signedIn) {
+                        event.preventDefault();
+                        window.location.href = `/publish-signin?session=${session.id}&then=test`;
+                      }
+                    }}
+                  >
                     <input type="hidden" name="_csrf" value={csrfToken()} />
                     <p className="hint">{TEST_LINE}</p>
                     <button type="submit" className="button">

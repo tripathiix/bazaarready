@@ -48,11 +48,12 @@ class AuthController {
 
     /**
      * The Publish button for someone not signed in comes here: Spring sends them to sign in (or sign up) first,
-     * then back here, and this returns them to their chat, which finishes the publish.
+     * then back here, and this returns them to their chat, which finishes the publish. The "Test my site"
+     * button does the same with then=test, and the chat starts the test.
      */
     @GetMapping("/publish-signin")
-    String publishSignin(@RequestParam java.util.UUID session) {
-        return "redirect:/?session=" + session + "&publish=1";
+    String publishSignin(@RequestParam java.util.UUID session, @RequestParam(defaultValue = "publish") String then) {
+        return "redirect:/?session=" + session + ("test".equals(then) ? "&test=1" : "&publish=1");
     }
 
     /** Addresses people often guess for signing in and the dashboard. */
