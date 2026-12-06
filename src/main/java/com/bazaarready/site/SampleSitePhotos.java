@@ -31,5 +31,8 @@ class SampleSitePhotos implements ApplicationRunner {
                 where b.sample and p.image_query is not null
                 """, String.class);
         images.ensureLater(queries);
+        // Sample photos found before Openverse was added get one try at a better Openverse photo.
+        images.upgradeLater(queries);
+        images.upgradeLater(ShowcaseController.EXAMPLES);
     }
 }

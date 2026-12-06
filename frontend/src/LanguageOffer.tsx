@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BUILT_IN, CHIPS, MORE, nativeName } from "./globalLang";
+import { BUILT_IN, CHIPS, MORE, htmlLang, nativeName } from "./globalLang";
 
 // Offers the languages of the visitor's country when nothing else picked one. The country comes from our
 // own server (/api/geo/languages, looked up from the address and not stored). It never switches by
@@ -57,7 +57,7 @@ export function LanguageOffer({ current, onPick }: { current: string; onPick: (c
         <button
           key={code}
           type="button"
-          lang={code}
+          lang={htmlLang(code)}
           onClick={() => {
             remember();
             onPick(code);

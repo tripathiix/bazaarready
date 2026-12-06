@@ -65,7 +65,7 @@ public class UiStringsController {
         // "site" = a shop's own page read by a visitor in their language: stricter about prices and names.
         boolean site = "site".equals(kind);
         Languages.Language language = Languages.of(code);
-        if (!code.matches("[a-z]{2,3}") || (language.code().equals("en") && !code.equals("en"))) {
+        if (!code.matches(Languages.CODE_PATTERN) || (language.code().equals("en") && !code.equals("en"))) {
             return ResponseEntity.badRequest().build();
         }
         byte[] bytes = english.getBytes(StandardCharsets.UTF_8);

@@ -67,6 +67,9 @@ public class ImageService {
     private final JdbcTemplate jdbc;
     private final RestClient pexels;
     private final RestClient commons;
+    private final RestClient openverse;
+    /** For downloading a chosen photo from wherever Openverse found it; follows redirects. */
+    private final RestClient web;
     private final String pexelsKey;
     private final ClaudeClient claude;
     private final ObjectMapper json;
@@ -82,6 +85,12 @@ public class ImageService {
         this.commons = builder.clone().baseUrl("https://commons.wikimedia.org").requestFactory(factory)
                 .defaultHeader("User-Agent", USER_AGENT).build();
         this.pexelsKey = pexelsKey == null ? "" : pexelsKey.trim();
+        JdkClientHttpRequestFactory following = new JdkClientHttpRequestFactory(java.net.http.HttpClient.newBuilder()
+                .followRedirects(java.net.http.HttpClient.Redirect.NORMAL).connectTimeout(Duration.ofSeconds(10)).build());
+        following.setReadTimeout(Duration.ofSeconds(20));
+        this.openverse = builder.clone().baseUrl("https://api.openverse.org").requestFactory(following)
+                .defaultHeader("User-Agent", USER_AGENT).build();
+        this.web = builder.clone().requestFactory(following).defaultHeader("User-Agent", USER_AGENT).build();
     }
 
     /** Looks up any searches not seen before. Called when the agent saves a profile. */
@@ -99,7 +108,7 @@ public class ImageService {
                 continue;
             }
             try {
-                Optional<Found> found = pexelsKey.isEmpty() ? searchCommons(query) : searchPexels(query);
+                Optional<Found> found = pexelsKey.isEmpty() ? searchOpenverseSafely(query).or(() -> searchCommons(query)) : searchPexels(query);
                 store(query, found.orElse(null));
             } catch (Exception e) {
                 // Not stored, so the next save tries again.
@@ -215,6 +224,9 @@ public class ImageService {
             10 = the thing is clearly the main subject in a good, clear photo; 6 = recognisably the thing, fine
             to use; 3 = the thing is there but small, odd, or antique/museum-like when an everyday product
             is meant; 0 = a different thing, a drawing, a document, or unsuitable for a shop.
+            Score 3 or less for photos that are old, black-and-white, blurry, dark, heavily watermarked,
+            or that clearly show a different country or culture than the search words name (for example a
+            European castle for "udaipur city palace"). Prefer bright, modern photos a business would choose.
             Reply with only JSON: {"scores": [<one number per photo, in order>]}
             """;
 
@@ -224,21 +236,37 @@ public class ImageService {
      * null when none is good enough. If Claude can't be reached, the best-ranked photo is used.
      */
     private JsonNode pickByEye(String query, List<JsonNode> top) {
+        List<byte[]> images = new ArrayList<>();
+        for (JsonNode page : top) {
+            images.add(smallCopy(page.path("imageinfo").path(0).path("thumburl").asText("")));
+        }
+        int pick = pickIndex(query, images);
+        return pick == PICK_UNCHECKED ? top.get(0) : pick < 0 ? null : top.get(pick);
+    }
+
+    /** Returned by pickIndex when Claude could not look, so the best-ranked photo is used. */
+    private static final int PICK_UNCHECKED = -2;
+
+    /**
+     * Shows the photos (null entries are skipped) to Claude and returns the index of the best one that
+     * really shows the thing, -1 when none is good enough, or PICK_UNCHECKED if Claude can't be reached.
+     */
+    private int pickIndex(String query, List<byte[]> images) {
         if (!claude.isConfigured()) {
-            return top.get(0);
+            return PICK_UNCHECKED;
         }
         try {
             ArrayNode messages = json.createArrayNode();
             ObjectNode user = messages.addObject();
             user.put("role", "user");
             ArrayNode content = user.putArray("content");
-            List<JsonNode> shown = new ArrayList<>();
-            for (JsonNode page : top) {
-                byte[] bytes = smallCopy(page.path("imageinfo").path(0).path("thumburl").asText(""));
+            List<Integer> shown = new ArrayList<>();
+            for (int i = 0; i < images.size(); i++) {
+                byte[] bytes = images.get(i);
                 if (bytes == null) {
                     continue;
                 }
-                shown.add(page);
+                shown.add(i);
                 content.addObject().put("type", "text").put("text", "Photo " + shown.size() + ":");
                 ObjectNode image = content.addObject();
                 image.put("type", "image");
@@ -246,7 +274,7 @@ public class ImageService {
                         .put("data", java.util.Base64.getEncoder().encodeToString(bytes));
             }
             if (shown.isEmpty()) {
-                return null;
+                return -1;
             }
             content.addObject().put("type", "text").put("text", "The photo must show: " + query);
             JsonNode response = claude.createMessage(ClaudeClient.Feature.PHOTO_PICK, ClaudeClient.FAST_MODEL, 2000, PICK_SYSTEM, null, messages);
@@ -255,10 +283,6 @@ public class ImageService {
                 reply.append(block.path("text").asText(""));
             }
             String text = reply.toString();
-            if (text.isBlank()) {
-                log.warn("Photo check for '{}' got no answer: {}", query,
-                        response.toString().substring(0, Math.min(400, response.toString().length())));
-            }
             java.util.regex.Matcher m = java.util.regex.Pattern.compile("\\[([0-9 ,.]*)]").matcher(text);
             int pick = 0;
             int bestScore = 0;
@@ -280,11 +304,219 @@ public class ImageService {
                 pick = 0;
             }
             log.info("Photo check for '{}': {} (scores {})", query, pick == 0 ? "none good enough" : "picked " + pick, text.trim());
-            return pick >= 1 && pick <= shown.size() ? shown.get(pick - 1) : null;
+            return pick >= 1 && pick <= shown.size() ? shown.get(pick - 1) : -1;
         } catch (Exception e) {
             log.warn("Photo check for '{}' failed, using the best-ranked photo: {}", query, e.getMessage());
-            return top.get(0);
+            return PICK_UNCHECKED;
         }
+    }
+
+    // ---- Openverse ----
+
+    /** Thrown when Openverse says we have asked too often; the search is tried again later. */
+    private static class OpenverseBusy extends RuntimeException {
+    }
+
+    private Optional<Found> searchOpenverseSafely(String query) {
+        try {
+            return searchOpenverse(query);
+        } catch (OpenverseBusy e) {
+            return Optional.empty();
+        } catch (Exception e) {
+            log.warn("Openverse search for '{}' failed: {}", query, e.getMessage());
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * Searches Openverse (openly licensed photos from Flickr, Wikimedia and other collections) for photos
+     * whose licence allows use on a business's site: CC0, public domain or CC BY. Claude picks one that
+     * really shows the thing, and the photo is copied here so pages never depend on the original host.
+     */
+    private Optional<Found> searchOpenverse(String query) {
+        JsonNode body;
+        try {
+            body = openverse.get()
+                    .uri(uri -> uri.path("/v1/images/").queryParam("q", query).queryParam("license", "cc0,pdm,by")
+                            .queryParam("page_size", 20).queryParam("mature", "false").build())
+                    .retrieve().body(JsonNode.class);
+        } catch (org.springframework.web.client.HttpClientErrorException.TooManyRequests e) {
+            throw new OpenverseBusy();
+        }
+        List<JsonNode> candidates = new ArrayList<>();
+        for (JsonNode r : body == null ? json.createArrayNode() : body.path("results")) {
+            String type = r.path("filetype").asText("").toLowerCase(Locale.ROOT);
+            int width = r.path("width").asInt(0);
+            int height = r.path("height").asInt(0);
+            if (!(type.isEmpty() || type.equals("jpg") || type.equals("jpeg") || type.equals("png"))) {
+                continue;
+            }
+            if ((width > 0 && width < 600) || (height > 0 && height < 400)) {
+                continue;
+            }
+            candidates.add(r);
+            if (candidates.size() == 6) {
+                break;
+            }
+        }
+        if (candidates.isEmpty()) {
+            return Optional.empty();
+        }
+        List<byte[]> thumbs = new ArrayList<>();
+        for (JsonNode r : candidates) {
+            thumbs.add(download(r.path("thumbnail").asText(""), 4_000_000));
+        }
+        int pick = pickIndex(query, thumbs);
+        if (pick == PICK_UNCHECKED) {
+            pick = 0;
+        }
+        if (pick < 0) {
+            return Optional.empty();
+        }
+        JsonNode chosen = candidates.get(pick);
+        byte[] full = download(chosen.path("url").asText(""), 25_000_000);
+        byte[] source = full != null ? full : thumbs.get(pick);
+        byte[] big = shrink(source, 1600);
+        byte[] small = shrink(source, 640);
+        if (big == null || small == null) {
+            return Optional.empty();
+        }
+        String key = photoKey(query);
+        jdbc.update("""
+                insert into stock_photo_file (key, full_image, thumb) values (?, ?, ?)
+                on conflict (key) do update set full_image = excluded.full_image, thumb = excluded.thumb, created_at = now()
+                """, key, big, small);
+        String creator = chosen.path("creator").asText("").trim();
+        String licence = licenceName(chosen.path("license").asText(""), chosen.path("license_version").asText(""));
+        return Optional.of(new Found("/stock-photo/" + key, "/stock-photo/" + key + "?size=thumb",
+                creator.isEmpty() ? "Unknown author" : (creator.length() > 60 ? creator.substring(0, 57) + "..." : creator),
+                emptyToNull(chosen.path("creator_url").asText("")), emptyToNull(chosen.path("foreign_landing_url").asText("")),
+                "Openverse", licence, emptyToNull(chosen.path("license_url").asText(""))));
+    }
+
+    private static String emptyToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
+    }
+
+    private static String licenceName(String code, String version) {
+        return switch (code.toLowerCase(Locale.ROOT)) {
+            case "cc0" -> "CC0";
+            case "pdm" -> "Public domain";
+            default -> ("CC " + code.toUpperCase(Locale.ROOT) + (version.isBlank() ? "" : " " + version)).trim();
+        };
+    }
+
+    private static String photoKey(String query) {
+        try {
+            byte[] d = java.security.MessageDigest.getInstance("SHA-256").digest(query.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            return java.util.HexFormat.of().formatHex(d).substring(0, 32);
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** Downloads a picture, or null if it fails, is too big, or is not a JPEG or PNG. */
+    private byte[] download(String url, int maxBytes) {
+        if (url == null || !(url.startsWith("https://") || url.startsWith("http://"))) {
+            return null;
+        }
+        try {
+            byte[] bytes = web.get().uri(java.net.URI.create(url)).retrieve().body(byte[].class);
+            return bytes != null && bytes.length > 0 && bytes.length < maxBytes && (isJpeg(bytes) || isPng(bytes)) ? bytes : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** A JPEG copy no wider than maxWidth, or null if the picture can't be read. */
+    private static byte[] shrink(byte[] bytes, int maxWidth) {
+        if (bytes == null) {
+            return null;
+        }
+        try {
+            java.awt.image.BufferedImage in = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(bytes));
+            if (in == null) {
+                return null;
+            }
+            int w = Math.min(maxWidth, in.getWidth());
+            int h = (int) Math.round(in.getHeight() * (w / (double) in.getWidth()));
+            java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_RGB);
+            java.awt.Graphics2D g = out.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+            g.setRenderingHint(java.awt.RenderingHints.KEY_RENDERING, java.awt.RenderingHints.VALUE_RENDER_QUALITY);
+            g.setColor(java.awt.Color.WHITE);
+            g.fillRect(0, 0, w, h);
+            g.drawImage(in, 0, 0, w, h, null);
+            g.dispose();
+            java.io.ByteArrayOutputStream outBytes = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageWriter writer = javax.imageio.ImageIO.getImageWritersByFormatName("jpeg").next();
+            javax.imageio.ImageWriteParam param = writer.getDefaultWriteParam();
+            param.setCompressionMode(javax.imageio.ImageWriteParam.MODE_EXPLICIT);
+            param.setCompressionQuality(0.84f);
+            try (javax.imageio.stream.ImageOutputStream ios = javax.imageio.ImageIO.createImageOutputStream(outBytes)) {
+                writer.setOutput(ios);
+                writer.write(null, new javax.imageio.IIOImage(out, null, null), param);
+            } finally {
+                writer.dispose();
+            }
+            return outBytes.toByteArray();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** A stored Openverse photo, full size or thumbnail. */
+    public Optional<byte[]> stockFile(String key, boolean thumb) {
+        if (!key.matches("[0-9a-f]{32}")) {
+            return Optional.empty();
+        }
+        return jdbc.query("select " + (thumb ? "thumb" : "full_image") + " from stock_photo_file where key = ?",
+                rs -> rs.next() ? Optional.of(rs.getBytes(1)) : Optional.<byte[]>empty(), key);
+    }
+
+    /**
+     * Tries Openverse once for searches answered by Wikimedia Commons (or not found) before Openverse was
+     * added, replacing the old photo only when Openverse has a good one. Runs in the background, a few
+     * seconds apart, and stops for now if Openverse asks us to slow down.
+     */
+    public void upgradeLater(Collection<String> queries) {
+        if (!pexelsKey.isEmpty()) {
+            return;
+        }
+        Set<String> wanted = new LinkedHashSet<>();
+        for (String q : queries) {
+            String n = normalise(q);
+            if (n != null) {
+                wanted.add(n);
+            }
+        }
+        background.submit(() -> {
+            for (String query : wanted) {
+                Boolean tried = jdbc.query("select openverse_tried from stock_photo where query = ?",
+                        rs -> rs.next() ? rs.getBoolean(1) : null, query);
+                if (tried == null || tried) {
+                    continue;
+                }
+                try {
+                    Optional<Found> found = searchOpenverse(query);
+                    jdbc.update("update stock_photo set openverse_tried = true where query = ?", query);
+                    found.ifPresent(f -> jdbc.update("""
+                            update stock_photo set found = true, image_url = ?, thumb_url = ?, photographer = ?, photographer_url = ?,
+                                   page_url = ?, source = ?, licence = ?, licence_url = ?, fetched_at = now() where query = ?
+                            """, f.imageUrl(), f.thumbUrl(), f.photographer(), f.photographerUrl(), f.pageUrl(), f.source(),
+                            f.licence(), f.licenceUrl(), query));
+                    Thread.sleep(3000);
+                } catch (OpenverseBusy e) {
+                    log.info("Openverse asked us to slow down; photo upgrades will continue later");
+                    return;
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    return;
+                } catch (Exception e) {
+                    log.warn("Openverse upgrade for '{}' failed: {}", query, e.getMessage());
+                }
+            }
+        });
     }
 
     private static boolean isJpeg(byte[] b) {
@@ -346,13 +578,13 @@ public class ImageService {
 
     private void store(String query, Found found) {
         if (found == null) {
-            jdbc.update("insert into stock_photo (query, found) values (?, false) on conflict (query) do nothing", query);
+            jdbc.update("insert into stock_photo (query, found, openverse_tried) values (?, false, true) on conflict (query) do nothing", query);
             return;
         }
         jdbc.update("""
                 insert into stock_photo (query, found, image_url, thumb_url, photographer, photographer_url, page_url,
-                                         source, licence, licence_url)
-                values (?, true, ?, ?, ?, ?, ?, ?, ?, ?) on conflict (query) do nothing
+                                         source, licence, licence_url, openverse_tried)
+                values (?, true, ?, ?, ?, ?, ?, ?, ?, ?, true) on conflict (query) do nothing
                 """,
                 query, found.imageUrl(), found.thumbUrl(), found.photographer(), found.photographerUrl(), found.pageUrl(),
                 found.source(), found.licence(), found.licenceUrl());

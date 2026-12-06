@@ -13,7 +13,7 @@ import { CHATS, EXTRA, HEAR_QUESTION, ORDERS_LINK } from "./i18nExtra";
 import { canSpeakAloud, speakAloud, useSpeech } from "./useSpeech";
 import { InstagramZipError, canOpenZips, instagramFiles } from "./igZip";
 import { NOTES, useShowcase } from "./showcase";
-import { BUILT_IN, CHIPS, MORE, RTL, loadLanguage, nativeName, pickerName, registerTable, savedExtraLanguage } from "./globalLang";
+import { BUILT_IN, CHIPS, MORE, RTL, htmlLang, loadLanguage, nativeName, pickerName, registerTable, savedExtraLanguage } from "./globalLang";
 import { LanguageOffer } from "./LanguageOffer";
 
 /** One activity-log line in the owner's language, built from what the agent did. */
@@ -202,7 +202,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    document.documentElement.lang = language;
+    document.documentElement.lang = htmlLang(language);
     document.documentElement.dir = RTL.includes(language) ? "rtl" : "ltr";
     applyFonts(language);
   }, [language]);
@@ -413,7 +413,7 @@ export default function App() {
               <button
                 key={code}
                 type="button"
-                lang={code}
+                lang={htmlLang(code)}
                 className={`chip ${code === language ? "is-on" : ""}`}
                 aria-pressed={code === language}
                 disabled={!!translating}
@@ -432,7 +432,7 @@ export default function App() {
               >
                 <option value="">{translating ? `${pickerName(translating)}…` : "More languages"}</option>
                 {MORE.map((code) => (
-                  <option key={code} value={code} lang={code}>
+                  <option key={code} value={code} lang={htmlLang(code)}>
                     {pickerName(code)}
                   </option>
                 ))}
@@ -899,10 +899,6 @@ export default function App() {
           </>
         )}
         <Gallery sites={showcase?.recent ?? []} title={notes.gallery} hint={notes.galleryHint} />
-        <PhotoCredits
-          label={notes.photos}
-          photos={[...(showcase?.examples ?? []).filter((p): p is NonNullable<typeof p> => !!p), ...(showcase?.recent ?? []).map((r) => r.photo)]}
-        />
 
             {changeKey && (!session || session.status === "DONE") && !busy && (
               <form className="panel" onSubmit={onChange} aria-labelledby="change-title">
@@ -979,6 +975,10 @@ export default function App() {
             IP Geolocation by DB-IP
           </a>
         </span>
+        <PhotoCredits
+          label={notes.photos}
+          photos={[...(showcase?.examples ?? []).filter((p): p is NonNullable<typeof p> => !!p), ...(showcase?.recent ?? []).map((r) => r.photo)]}
+        />
       </footer>
     </>
   );
