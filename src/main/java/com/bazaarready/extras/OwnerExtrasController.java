@@ -46,10 +46,12 @@ public class OwnerExtrasController {
     private final ObjectMapper json;
     private final PaymentService payments;
     private final com.bazaarready.orders.OrderService orders;
+    private final DomainNudge domainNudge;
 
     OwnerExtrasController(OwnerAccess owners, ExtrasService extras, ChatService chat, FocusGroupService focus,
                           ClaudeClient claude, ObjectMapper json, PaymentService payments,
-                          com.bazaarready.orders.OrderService orders) {
+                          com.bazaarready.orders.OrderService orders, DomainNudge domainNudge) {
+        this.domainNudge = domainNudge;
         this.payments = payments;
         this.orders = orders;
         this.owners = owners;
@@ -73,6 +75,7 @@ public class OwnerExtrasController {
             model.addAttribute("domainPricesJson", "{}");
         }
         model.addAttribute("domainCurrency", DomainPrices.codeFor(shop.currency()));
+        model.addAttribute("domainNudge", domainNudge.check(shop.id(), shop.name(), shop.currency()).orElse(null));
         model.addAttribute("openNow", ex.openNow());
         model.addAttribute("chats", chat.threads(shop.id()));
         model.addAttribute("chatUnread", chat.unread(shop.id()));
