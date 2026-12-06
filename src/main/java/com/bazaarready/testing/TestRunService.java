@@ -102,6 +102,22 @@ public class TestRunService {
         this.tools = (ArrayNode) json.readTree(TOOLS);
     }
 
+    /**
+     * Tests run in memory, so a restart (a deploy) stops any that were running. Close them off at startup,
+     * or their sites would show "Testing…" forever and never start another test.
+     */
+    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    void closeInterruptedRuns() {
+        int cases = jdbc.update("""
+                update test_case set status = 'ERROR', summary = 'The test was interrupted by a restart. Run it again.'
+                where status = 'RUNNING'
+                """);
+        int runs = jdbc.update("update test_run set status = 'DONE', finished_at = now() where status = 'RUNNING'");
+        if (runs > 0) {
+            org.slf4j.LoggerFactory.getLogger(TestRunService.class).info("Closed {} test runs ({} customers) interrupted by a restart", runs, cases);
+        }
+    }
+
     /** Deep tests send up to forty customers, so each site gets one a day and the whole service a few. */
     static final int DEEP_PER_DAY = 6;
 

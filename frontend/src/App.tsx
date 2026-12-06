@@ -91,6 +91,14 @@ export default function App() {
 
   const [description, setDescription] = useState("");
   const [session, setSession] = useState<SessionView | null>(null);
+  // Set when the owner signed in to publish: once the site is live, take them to its dashboard.
+  const openDashboardWhenLive = useRef(false);
+  useEffect(() => {
+    if (openDashboardWhenLive.current && session?.published && session.ownerPath) {
+      openDashboardWhenLive.current = false;
+      window.location.href = session.ownerPath;
+    }
+  }, [session]);
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -185,21 +193,8 @@ export default function App() {
           // Back from signing in to publish: finish the publish the owner already asked for.
           if (query.get("publish") === "1" && found.status === "WAITING_APPROVAL") {
             window.history.replaceState(null, "", `/?session=${id}`);
+            openDashboardWhenLive.current = true;
             void run(() => sendApproval(id, true));
-          }
-          // Back from signing in to test: start the test the owner already asked for, on their dashboard.
-          if (query.get("test") === "1" && found.ownerPath) {
-            window.history.replaceState(null, "", `/?session=${id}`);
-            const form = document.createElement("form");
-            form.method = "post";
-            form.action = `${found.ownerPath}/test`;
-            const token = document.createElement("input");
-            token.type = "hidden";
-            token.name = "_csrf";
-            token.value = csrfToken();
-            form.appendChild(token);
-            document.body.appendChild(form);
-            form.submit();
           }
         })
         .catch(() => undefined);

@@ -26,6 +26,7 @@ class AuthController {
     private final AccountService accounts;
     private final SecurityContextRepository contexts;
     private final JdbcTemplate jdbc;
+    private final DraftClaims drafts;
 
     @org.springframework.beans.factory.annotation.Value("${bazaarready.google.client-id:}")
     private String googleId;
@@ -35,7 +36,8 @@ class AuthController {
         return googleId != null && !googleId.isBlank();
     }
 
-    AuthController(AccountService accounts, SecurityContextRepository contexts, JdbcTemplate jdbc) {
+    AuthController(AccountService accounts, SecurityContextRepository contexts, JdbcTemplate jdbc, DraftClaims drafts) {
+        this.drafts = drafts;
         this.accounts = accounts;
         this.contexts = contexts;
         this.jdbc = jdbc;
@@ -52,8 +54,20 @@ class AuthController {
      * button does the same with then=test, and the chat starts the test.
      */
     @GetMapping("/publish-signin")
-    String publishSignin(@RequestParam java.util.UUID session, @RequestParam(defaultValue = "publish") String then) {
-        return "redirect:/?session=" + session + ("test".equals(then) ? "&test=1" : "&publish=1");
+    String publishSignin(@RequestParam java.util.UUID session, @RequestParam(defaultValue = "publish") String then,
+                         HttpServletRequest request) {
+        drafts.claim(request);
+        if ("test".equals(then)) {
+            // Straight to the site's own dashboard, which starts the test: a page that can't get lost.
+            List<UUID> key = jdbc.query("""
+                    select b.owner_key from agent_session s join business b on b.id = s.business_id where s.id = ?
+                    """, (rs, n) -> rs.getObject(1, UUID.class), session);
+            if (!key.isEmpty() && key.get(0) != null) {
+                return "redirect:/owner/" + key.get(0) + "?test=1#tests";
+            }
+        }
+        // Publishing finishes in the chat, which then opens the site's dashboard.
+        return "redirect:/?session=" + session + "&publish=1";
     }
 
     /** Addresses people often guess for signing in and the dashboard. */
@@ -104,13 +118,17 @@ class AuthController {
                 return "redirect:" + path;
             }
         }
-        return "redirect:/?welcome";
+        drafts.claim(request);
+        Integer owned = jdbc.queryForObject("select count(*) from business where account_id = ?", Integer.class,
+                accounts.requireCurrentId());
+        return owned != null && owned > 0 ? "redirect:/account" : "redirect:/?welcome";
     }
 
     /** "My sites": every site this account owns, with its public link and private dashboard. */
     @GetMapping("/account")
-    String account(Model model) {
+    String account(Model model, HttpServletRequest request) {
         UUID me = accounts.requireCurrentId();
+        drafts.claim(request); // sites this browser built before signing in
         List<Map<String, Object>> sites = jdbc.queryForList("""
                 select name, slug, status, owner_key, published_at, created_at
                 from business where account_id = ? order by created_at desc
@@ -122,7 +140,8 @@ class AuthController {
 
     @GetMapping("/api/me")
     @ResponseBody
-    AccountService.Me me() {
+    AccountService.Me me(HttpServletRequest request) {
+        drafts.claim(request); // every page asks this once signed in, so drafts are claimed whichever way they signed in
         return accounts.me();
     }
 }

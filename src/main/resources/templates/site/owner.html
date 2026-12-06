@@ -133,7 +133,7 @@
     <section aria-labelledby="tests-title" id="tests">
         <h2 id="tests-title">Test my site</h2>
         <p style="color:var(--muted)">Ten AI customers try your site, chosen from forty. Four always do the main job: a quick order or booking, someone who makes mistakes, someone who checks every number, and a gift or group buyer. Six more are picked for your site, such as a bargainer if you allow haggling, visitors who read Spanish, Chinese or Arabic, a careful buyer checking whether to trust you, a blind visitor using a screen reader, someone on slow phone data or someone with no email. Each test meets different people. It takes two or three minutes, and their test orders and messages are removed afterwards.</p>
-        <form method="post" th:action="${'/owner/' + ownerKey + '/test'}" style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center">
+        <form method="post" data-test-form th:attr="data-running=${run != null and run.running()}" th:action="${'/owner/' + ownerKey + '/test'}" style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center">
             <button class="btn" th:disabled="${run != null and run.running()}" th:text="${run != null and run.running()} ? 'Testing…' : (${run == null} ? 'Test my site' : 'Test again')">Test my site</button>
             <button class="btn outline" name="deep" value="true" th:disabled="${(run != null and run.running()) or !deepAllowed}">Deep test: everyone who fits (up to 40)</button>
         </form>
@@ -300,6 +300,16 @@
     </section>
 </main>
 <th:block th:replace="~{site/owner-extras :: script}"></th:block>
+<script th:attr="nonce=${cspNonce}">
+// Arrived from "Test my site" after signing in: start the test they asked for, once.
+(function () {
+    var params = new URLSearchParams(location.search);
+    if (params.get("test") !== "1") return;
+    history.replaceState(null, "", location.pathname + "#tests");
+    var form = document.querySelector("[data-test-form]");
+    if (form && form.dataset.running !== "true") form.submit();
+})();
+</script>
 <script th:attr="nonce=${cspNonce}">
 (function () {
     var box = document.querySelector("[data-domain-nudge]");

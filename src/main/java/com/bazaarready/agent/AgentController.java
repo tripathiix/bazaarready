@@ -24,15 +24,19 @@ import java.util.UUID;
 class AgentController {
 
     private final AgentService agent;
+    private final com.bazaarready.account.DraftClaims drafts;
 
-    AgentController(AgentService agent) {
+    AgentController(AgentService agent, com.bazaarready.account.DraftClaims drafts) {
         this.agent = agent;
+        this.drafts = drafts;
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    SessionView start(@Valid @RequestBody StartRequest request) {
-        return agent.start(request.description(), request.language());
+    SessionView start(@Valid @RequestBody StartRequest request, jakarta.servlet.http.HttpSession http) {
+        SessionView view = agent.start(request.description(), request.language());
+        drafts.remember(http, view.id()); // so the site follows them into their account when they sign in
+        return view;
     }
 
     /**
@@ -43,7 +47,8 @@ class AgentController {
     @ResponseStatus(HttpStatus.CREATED)
     SessionView startFromChats(@org.springframework.web.bind.annotation.RequestParam("files") java.util.List<org.springframework.web.multipart.MultipartFile> files,
                                @org.springframework.web.bind.annotation.RequestParam(defaultValue = "en") String language,
-                               @org.springframework.web.bind.annotation.RequestParam(defaultValue = "") String ownerName) throws java.io.IOException {
+                               @org.springframework.web.bind.annotation.RequestParam(defaultValue = "") String ownerName,
+                               jakarta.servlet.http.HttpSession http) throws java.io.IOException {
         if (files.isEmpty() || files.size() > 300) {
             throw new IllegalArgumentException("Upload between 1 and 300 chat files.");
         }
@@ -75,8 +80,10 @@ class AgentController {
                     : "These files don't look like WhatsApp chat exports. In WhatsApp, open a chat, choose Export chat, then Without media.");
         }
         String language2 = language.matches(com.bazaarready.common.Languages.CODE_PATTERN) ? language : "en";
-        return agent.startFromChats(com.bazaarready.intake.WhatsAppChat.clean(messages, ownerName), language2,
+        SessionView view = agent.startFromChats(com.bazaarready.intake.WhatsAppChat.clean(messages, ownerName), language2,
                 instagram && waData.isEmpty() ? "Instagram" : instagram ? "WhatsApp and Instagram" : "WhatsApp");
+        drafts.remember(http, view.id());
+        return view;
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
