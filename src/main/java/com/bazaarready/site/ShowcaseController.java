@@ -92,7 +92,7 @@ class ShowcaseController {
      */
     private Featured featured(List<String> missing) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
-                select b.id, b.name, b.slug, b.tagline, b.hero_query, t.passed, t.total
+                select b.id, b.name, b.slug, b.tagline, b.hero_query, b.currency, t.passed, t.total
                 from business b
                 left join lateral (
                     select count(*) filter (where c.status = 'PASSED')::int as passed, count(*)::int as total
@@ -101,7 +101,7 @@ class ShowcaseController {
                                   order by r2.started_at desc limit 1)
                 ) t on true
                 where b.status = 'PUBLISHED'
-                order by b.sample, coalesce(t.passed, -1) desc, b.published_at desc
+                order by b.sample, (b.location like '%India') desc, coalesce(t.passed, -1) desc, b.published_at desc
                 limit 6
                 """);
         for (Map<String, Object> row : rows) {
@@ -119,7 +119,7 @@ class ShowcaseController {
                 if (picture.isEmpty() && p.get("image_query") != null) {
                     missing.add((String) p.get("image_query"));
                 }
-                items.add(new Item((String) p.get("name"), price((Number) p.get("price_paise"), (String) p.get("unit")),
+                items.add(new Item((String) p.get("name"), price((String) row.get("currency"), (Number) p.get("price_paise"), (String) p.get("unit")),
                         picture.map(ShowcaseController::photo).orElse(null)));
             }
             Integer total = (Integer) row.get("total");
@@ -130,18 +130,24 @@ class ShowcaseController {
         return null;
     }
 
-    private static String price(Number paise, String unit) {
+    /** A price in the shop's own currency: "₹1,500 / month", "£70 / 45 min". */
+    private static String price(String currency, Number paise, String unit) {
         if (paise == null) {
             return null;
         }
+        String symbol = currency == null || currency.isBlank() ? "₹" : currency.trim();
+        if (Character.isLetter(symbol.charAt(symbol.length() - 1))) {
+            symbol += " "; // "AED 70", "KSh 500"
+        }
         long p = paise.longValue();
+        java.util.Locale grouping = symbol.startsWith("₹") ? new java.util.Locale("en", "IN") : java.util.Locale.UK;
         String amount = p % 100 == 0
-                ? java.text.NumberFormat.getIntegerInstance(new java.util.Locale("en", "IN")).format(p / 100)
+                ? java.text.NumberFormat.getIntegerInstance(grouping).format(p / 100)
                 : String.format("%.2f", p / 100.0);
         if (unit == null || unit.isBlank()) {
-            return "₹" + amount;
+            return symbol + amount;
         }
-        return "₹" + amount + (unit.trim().equalsIgnoreCase("each") ? " each" : " / " + unit.trim());
+        return symbol + amount + (unit.trim().equalsIgnoreCase("each") ? " each" : " / " + unit.trim());
     }
 
     private static Photo photo(ImageService.Picture p) {
