@@ -88,7 +88,7 @@ class ShowcaseController {
     /**
      * The published site whose latest finished AI customer test went best (most customers got what they came for),
      * so the home page shows a real site and a real result. Built-in sample sites are used only when no
-     * real site has a photo yet. Null when there is nothing with a photo.
+     * real site has a photo yet; then Kirana Plus, then other Indian samples. Null when there is nothing with a photo.
      */
     private Featured featured(List<String> missing) {
         List<Map<String, Object>> rows = jdbc.queryForList("""
@@ -101,7 +101,7 @@ class ShowcaseController {
                                   order by r2.started_at desc limit 1)
                 ) t on true
                 where b.status = 'PUBLISHED'
-                order by b.sample, (b.location like '%India') desc, coalesce(t.passed, -1) desc, b.published_at desc
+                order by b.sample, (b.slug = 'kirana-plus') desc, (b.location like '%India') desc, coalesce(t.passed, -1) desc, b.published_at desc
                 limit 6
                 """);
         for (Map<String, Object> row : rows) {
@@ -147,7 +147,11 @@ class ShowcaseController {
         if (unit == null || unit.isBlank()) {
             return symbol + amount;
         }
-        return symbol + amount + (unit.trim().equalsIgnoreCase("each") ? " each" : " / " + unit.trim());
+        String u = unit.trim();
+        if (u.equalsIgnoreCase("each") || u.toLowerCase().startsWith("per ")) {
+            return symbol + amount + " " + u; // "₹40 each", "₹45,000 per month"
+        }
+        return symbol + amount + " / " + u;
     }
 
     private static Photo photo(ImageService.Picture p) {
