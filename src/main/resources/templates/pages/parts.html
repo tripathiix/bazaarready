@@ -47,6 +47,10 @@
             font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -.02em; color: rgba(246,239,228,.35); }
         .foot-mail { font-family: "Anek Latin", sans-serif; font-weight: 400; letter-spacing: 0; font-size: .92rem; color: var(--muted); }
         .foot-mail:hover { color: var(--ivory); }
+        .brand { display: inline-flex; align-items: center; gap: .5rem; }
+        .brand-mark { width: 32px; height: 32px; background: #fff; border-radius: 22%; padding: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+        .foot-brand { display: inline-flex; align-items: center; gap: .45rem; }
+        .foot-brand img { background: #fff; border-radius: 22%; padding: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
         .foot-geo { font-family: "Anek Latin", sans-serif; font-size: .78rem; color: var(--muted); }
         .foot-geo a { color: inherit; }
         .holo { font-family: "Anek Latin", sans-serif; font-weight: 600; font-size: .82rem; letter-spacing: .04em; padding: .35rem .95rem; border-radius: 999px;
@@ -122,7 +126,7 @@
         <circle cx="972.2" cy="11.7" r="3" style="animation-delay:2.25s"/>
     </svg>
     <header class="wrap top">
-        <a class="brand" href="/">Bazaar<span>Ready</span></a>
+        <a class="brand" href="/"><img class="brand-mark" src="/logo-small.png" alt="" width="32" height="32">Bazaar<span>Ready</span></a>
         <nav aria-label="Main">
             <a href="/templates" th:classappend="${active == 'templates'} ? 'on'" th:attr="aria-current=${active == 'templates'} ? 'page'">Templates</a>
             <a href="/guide" th:classappend="${active == 'guide'} ? 'on'" th:attr="aria-current=${active == 'guide'} ? 'page'">How it works</a>
@@ -132,16 +136,18 @@
             <a href="/login" data-sign-in>Sign in</a>
             <a class="cta-small" href="/">Build my website</a>
             <select class="lang-pick" aria-label="Language" data-pagelang-pick translate="no">
-                <option value="en">English</option><option value="es">Español</option><option value="fr">Français</option>
-                <option value="ar">العربية</option><option value="zh">中文</option><option value="pt">Português</option>
-                <option value="hi">हिन्दी</option><option value="id">Bahasa Indonesia</option>
+                <option value="en">English</option><option value="hi">हिन्दी</option><option value="hinglish">Hinglish</option>
+                <option value="mr">मराठी</option><option value="gu">ગુજરાતી</option><option value="bn">বাংলা</option>
+                <option value="ta">தமிழ்</option><option value="te">తెలుగు</option><option value="kn">ಕನ್ನಡ</option>
+                <option value="es">Español</option><option value="fr">Français</option><option value="ar">العربية</option>
+                <option value="zh">中文</option><option value="pt">Português</option><option value="id">Bahasa Indonesia</option>
             </select>
         </nav>
     </header>
 </div>
 
 <footer th:fragment="foot" class="foot">
-    <span>BazaarReady</span>
+    <span class="foot-brand"><img src="/logo-small.png" alt="" width="22" height="22">BazaarReady</span>
     <a class="foot-mail" href="/contact">Contact us · support@bazaarready.com</a>
     <a class="foot-mail" href="/usage">How we use AI</a>
     <a class="foot-mail" href="/privacy">Privacy</a>
@@ -193,11 +199,11 @@
     var chose = false; // a language picked on an earlier visit, or given in the link
     function saved() {
         var link = new URLSearchParams(location.search).get("lang");
-        if (link && /^[a-z]{2,3}$/.test(link)) { chose = true; try { localStorage.setItem(KEY, link); } catch (e) {} return link; }
+        if (link && /^(hinglish|[a-z]{2,3})$/.test(link)) { chose = true; try { localStorage.setItem(KEY, link); } catch (e) {} return link; }
         try { var v = localStorage.getItem(KEY); if (v && /^(hinglish|[a-z]{2,3})$/.test(v)) { chose = true; return v; } } catch (e) {}
         return "en";
     }
-    function nameOf(c) { try { return new Intl.DisplayNames([c], { type: "language" }).of(c) || c; } catch (e) { return c; } }
+    function nameOf(c) { if (c === "hinglish") return "Hinglish"; try { return new Intl.DisplayNames([c], { type: "language" }).of(c) || c; } catch (e) { return c; } }
     var code = saved();
     var pick = document.querySelector("[data-pagelang-pick]");
     if (pick) {
@@ -224,7 +230,7 @@
         });
     }
     if (code === "en") return;
-    document.documentElement.lang = code;
+    document.documentElement.lang = code === "hinglish" ? "hi-Latn" : code;
     if (RTL.indexOf(code) >= 0) document.documentElement.dir = "rtl";
 
     // Collect the words: text nodes and a few attributes, skipping code, hidden decor and translate="no".
