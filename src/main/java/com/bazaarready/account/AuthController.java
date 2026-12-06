@@ -46,6 +46,26 @@ class AuthController {
         return accounts.me().signedIn() ? "redirect:/" : "auth/login";
     }
 
+    /**
+     * The Publish button for someone not signed in comes here: Spring sends them to sign in (or sign up) first,
+     * then back here, and this returns them to their chat, which finishes the publish.
+     */
+    @GetMapping("/publish-signin")
+    String publishSignin(@RequestParam java.util.UUID session) {
+        return "redirect:/?session=" + session + "&publish=1";
+    }
+
+    /** Addresses people often guess for signing in and the dashboard. */
+    @GetMapping({"/signin", "/sign-in"})
+    String signinAlias() {
+        return "redirect:/login";
+    }
+
+    @GetMapping({"/dashboard", "/my-sites"})
+    String dashboardAlias() {
+        return "redirect:/account";
+    }
+
     @GetMapping("/signup")
     String signupPage() {
         return accounts.me().signedIn() ? "redirect:/" : "auth/signup";

@@ -64,7 +64,7 @@ class SecurityConfig {
                         .ignoringRequestMatchers("/s/**"))
                 .authorizeHttpRequests(a -> a
                         // The owner dashboard and everything on it: always signed in.
-                        .requestMatchers("/owner/**", "/api/owner/**", "/account", "/api/businesses/**").authenticated()
+                        .requestMatchers("/owner/**", "/api/owner/**", "/account", "/api/businesses/**", "/publish-signin").authenticated()
                         // Building and the idea coach: only when the flag is on (off for the hackathon demo).
                         .requestMatchers("/api/agent/**", "/api/coach/**").access((auth, ctx) ->
                                 new org.springframework.security.authorization.AuthorizationDecision(!authForBuilding

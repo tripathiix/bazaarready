@@ -176,6 +176,9 @@ public class AgentService {
         requireStatus(session, AgentSession.Status.WAITING_APPROVAL);
         ArrayNode messages = readMessages(session);
         if (approved) {
+            // Anyone can build and preview; putting a site live needs an account, which then owns the site.
+            accounts.requireCurrentId();
+            owners.check(session.getBusinessId());
             ProfileResponse shop = profiles.publish(session.getBusinessId());
             addToolResult(messages, session.getPendingToolUseId(),
                     "The owner approved. The shop is published at " + shop.shopPath(), false);

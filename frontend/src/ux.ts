@@ -29,6 +29,7 @@ export interface UxStrings {
   mySites: string;
   signOut: string;
   signInToBuild: string;
+  signInToPublish: string;
 }
 
 export const UX: Record<LanguageCode, UxStrings> = {
@@ -66,6 +67,7 @@ export const UX: Record<LanguageCode, UxStrings> = {
     mySites: "My sites",
     signOut: "Sign out",
     signInToBuild: "Sign in or create a free account to build your website.",
+    signInToPublish: "Sign in or create a free account to put your website live. It takes a minute.",
   },
   hi: {
     guideTitle: "सबसे अच्छी वेबसाइट के लिए बताइए:",
@@ -101,6 +103,7 @@ export const UX: Record<LanguageCode, UxStrings> = {
     mySites: "मेरी साइटें",
     signOut: "साइन आउट",
     signInToBuild: "अपनी वेबसाइट बनाने के लिए साइन इन करें या मुफ़्त खाता बनाएँ।",
+    signInToPublish: "वेबसाइट लाइव करने के लिए साइन इन करें या मुफ़्त खाता बनाएँ। बस एक मिनट लगेगा।",
   },
   kn: {
     guideTitle: "ಉತ್ತಮ ವೆಬ್‌ಸೈಟ್‌ಗಾಗಿ ತಿಳಿಸಿ:",
@@ -136,6 +139,7 @@ export const UX: Record<LanguageCode, UxStrings> = {
     mySites: "ನನ್ನ ಸೈಟ್‌ಗಳು",
     signOut: "ಸೈನ್ ಔಟ್",
     signInToBuild: "ನಿಮ್ಮ ವೆಬ್‌ಸೈಟ್ ಮಾಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ ಅಥವಾ ಉಚಿತ ಖಾತೆ ತೆರೆಯಿರಿ.",
+    signInToPublish: "ವೆಬ್\u200cಸೈಟ್ ಲೈವ್ ಮಾಡಲು ಸೈನ್ ಇನ್ ಮಾಡಿ ಅಥವಾ ಉಚಿತ ಖಾತೆ ತೆರೆಯಿರಿ. ಒಂದು ನಿಮಿಷ ಸಾಕು.",
   },
   ta: {
     guideTitle: "சிறந்த இணையதளத்துக்கு இவற்றைச் சொல்லுங்கள்:",
@@ -171,6 +175,7 @@ export const UX: Record<LanguageCode, UxStrings> = {
     mySites: "என் தளங்கள்",
     signOut: "வெளியேறு",
     signInToBuild: "உங்கள் இணையதளத்தை உருவாக்க உள்நுழையுங்கள் அல்லது இலவச கணக்கு தொடங்குங்கள்.",
+    signInToPublish: "இணையதளத்தை நேரலையில் வெளியிட உள்நுழையுங்கள் அல்லது இலவச கணக்கு தொடங்குங்கள். ஒரு நிமிடம் போதும்.",
   },
   te: {
     guideTitle: "మంచి వెబ్‌సైట్ కోసం ఇవి చెప్పండి:",
@@ -206,6 +211,7 @@ export const UX: Record<LanguageCode, UxStrings> = {
     mySites: "నా సైట్లు",
     signOut: "సైన్ అవుట్",
     signInToBuild: "మీ వెబ్‌సైట్ తయారు చేయడానికి సైన్ ఇన్ చేయండి లేదా ఉచిత ఖాతా తెరవండి.",
+    signInToPublish: "వెబ్\u200cసైట్\u200cను లైవ్ చేయడానికి సైన్ ఇన్ చేయండి లేదా ఉచిత ఖాతా తెరవండి. ఒక్క నిమిషం చాలు.",
   },
   mr: {
     guideTitle: "सर्वोत्तम वेबसाइटसाठी सांगा:",
@@ -241,6 +247,7 @@ export const UX: Record<LanguageCode, UxStrings> = {
     mySites: "माझ्या साइट्स",
     signOut: "साइन आउट",
     signInToBuild: "तुमची वेबसाइट बनवण्यासाठी साइन इन करा किंवा मोफत खाते उघडा.",
+    signInToPublish: "वेबसाइट लाइव्ह करण्यासाठी साइन इन करा किंवा मोफत खाते उघडा. एक मिनिट पुरे.",
   },
   bn: {
     guideTitle: "সেরা ওয়েবসাইটের জন্য জানান:",
@@ -276,6 +283,7 @@ export const UX: Record<LanguageCode, UxStrings> = {
     mySites: "আমার সাইট",
     signOut: "সাইন আউট",
     signInToBuild: "ওয়েবসাইট বানাতে সাইন ইন করুন বা বিনামূল্যে অ্যাকাউন্ট খুলুন।",
+    signInToPublish: "ওয়েবসাইট লাইভ করতে সাইন ইন করুন বা বিনামূল্যে অ্যাকাউন্ট খুলুন। এক মিনিট লাগবে।",
   },
   gu: {
     guideTitle: "શ્રેષ્ઠ વેબસાઇટ માટે જણાવો:",
@@ -311,5 +319,6 @@ export const UX: Record<LanguageCode, UxStrings> = {
     mySites: "મારી સાઇટ્સ",
     signOut: "સાઇન આઉટ",
     signInToBuild: "તમારી વેબસાઇટ બનાવવા સાઇન ઇન કરો અથવા મફત ખાતું ખોલો.",
+    signInToPublish: "વેબસાઇટ લાઇવ કરવા સાઇન ઇન કરો અથવા મફત ખાતું ખોલો. એક મિનિટ લાગશે.",
   },
 };
