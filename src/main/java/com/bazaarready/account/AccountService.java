@@ -64,8 +64,9 @@ public class AccountService implements UserDetailsService {
         if (password == null || password.length() < 8) {
             throw new SignUpException("Choose a password of at least 8 characters.");
         }
-        if (password.length() > 72) {
-            throw new SignUpException("Choose a password of at most 72 characters.");
+        if (password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            // BCrypt's limit is 72 bytes; letters outside English take 2 to 4 bytes each.
+            throw new SignUpException("Choose a shorter password (at most 72 English letters, fewer in other scripts).");
         }
         if (COMMON.contains(password.toLowerCase(Locale.ROOT)) || password.equalsIgnoreCase(e)) {
             throw new SignUpException("That password is too easy to guess. Choose another one.");
@@ -86,6 +87,13 @@ public class AccountService implements UserDetailsService {
      * The account for someone who signed in with Google, created on their first visit. Google has
      * verified the email; such accounts get a random password nobody knows, so they sign in through Google.
      */
+    /** 32 random bytes as 43 characters: strong, and under BCrypt's 72-byte limit (two UUIDs were 73). */
+    private static String randomUnusablePassword() {
+        byte[] bytes = new byte[32];
+        new java.security.SecureRandom().nextBytes(bytes);
+        return java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
     public void ensureGoogleAccount(String email, String name) {
         String e = normaliseEmail(email);
         Integer exists = jdbc.queryForObject("select count(*) from account where email = ?", Integer.class, e);
@@ -95,7 +103,7 @@ public class AccountService implements UserDetailsService {
         String n = name == null || name.isBlank() ? e.substring(0, e.indexOf('@')) : name.trim();
         try {
             jdbc.update("insert into account (id, email, name, password_hash) values (?, ?, ?, ?)", UUID.randomUUID(), e,
-                    n.length() > 80 ? n.substring(0, 80) : n, encoder.encode(UUID.randomUUID() + "-" + UUID.randomUUID()));
+                    n.length() > 80 ? n.substring(0, 80) : n, encoder.encode(randomUnusablePassword()));
         } catch (DuplicateKeyException ignored) {
             // created at the same moment by another request
         }

@@ -37,7 +37,28 @@ class SecurityConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
         // BCrypt by default, with the algorithm stored next to each hash so it can be upgraded later.
-        return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+        PasswordEncoder bcrypt = PasswordEncoderFactories.createDelegatingPasswordEncoder();
+        // BCrypt refuses passwords over 72 bytes (it throws). A password that long can't be one of ours,
+        // so signing in with it is just a wrong password, not an error page.
+        return new PasswordEncoder() {
+            @Override
+            public String encode(CharSequence raw) {
+                return bcrypt.encode(raw);
+            }
+
+            @Override
+            public boolean matches(CharSequence raw, String encoded) {
+                if (raw != null && raw.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+                    return false;
+                }
+                return bcrypt.matches(raw, encoded);
+            }
+
+            @Override
+            public boolean upgradeEncoding(String encoded) {
+                return bcrypt.upgradeEncoding(encoded);
+            }
+        };
     }
 
     @Bean
