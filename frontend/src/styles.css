@@ -1966,3 +1966,8 @@ details.guide[open] summary {
   background: none; color: #ffffff; font-size: 18px; padding: 0.2rem 0.4rem; }
 .foot-geo { font-size: 0.78rem; opacity: 0.75; }
 .foot-geo a { color: inherit; }
+
+/* The small BazaarReady mark, on a white tile so it shows on light and dark backgrounds. */
+.kicker { display: flex; align-items: center; gap: 0.55rem; }
+.kicker-mark, .foot-brand img { background: #fff; border-radius: 22%; padding: 2px; box-shadow: 0 1px 3px rgba(0,0,0,.18); flex: none; }
+.foot-brand { display: inline-flex; align-items: center; gap: 0.45rem; }

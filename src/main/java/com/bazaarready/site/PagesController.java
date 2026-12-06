@@ -104,10 +104,11 @@ class PagesController {
 
     private List<Design> designs() {
         List<Design> designs = new ArrayList<>();
+        java.util.Set<String> indian = new java.util.HashSet<>();
         List<String> missing = new ArrayList<>();
         for (String[] d : DESIGNS) {
             List<Map<String, Object>> rows = jdbc.queryForList("""
-                    select b.id, b.name, b.slug, b.kind, b.hero_query from business b
+                    select b.id, b.name, b.slug, b.kind, b.hero_query, b.location from business b
                     where b.sample and b.status = 'PUBLISHED' and b.layout = ? order by b.name
                     """, d[0]);
             String designGroup = d[4];
@@ -117,6 +118,10 @@ class PagesController {
             }
             for (Map<String, Object> row : rows) {
                 String slug = (String) row.get("slug");
+                String location = (String) row.get("location");
+                if (location != null && location.endsWith("India")) {
+                    indian.add(slug);
+                }
                 String photo = null;
                 var picture = images.resolve((UUID) row.get("id"), "", (String) row.get("hero_query"), true);
                 if (picture.isPresent()) {
@@ -131,7 +136,21 @@ class PagesController {
             }
         }
         images.ensureLater(missing);
-        return mixLayouts(designs);
+        // India's samples first: BazaarReady is built for India's small businesses.
+        List<Design> mixed = mixLayouts(designs.stream().filter(d -> indian.contains(d.key())).toList());
+        List<Design> rest = new ArrayList<>(mixLayouts(designs.stream().filter(d -> !indian.contains(d.key())).toList()));
+        if (!mixed.isEmpty() && !rest.isEmpty() && rest.get(0).layout().equals(mixed.get(mixed.size() - 1).layout())) {
+            String last = mixed.get(mixed.size() - 1).layout();
+            for (int i = 1; i < rest.size(); i++) {
+                if (!rest.get(i).layout().equals(last)) {
+                    rest.add(0, rest.remove(i));
+                    break;
+                }
+            }
+        }
+        List<Design> all = new ArrayList<>(mixed);
+        all.addAll(rest);
+        return all;
     }
 
     /**

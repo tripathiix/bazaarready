@@ -357,7 +357,10 @@ export default function App() {
         <StringLights />
         <div className="wrap hero">
           <div className="hero-text">
-            <p className="kicker">{t.eyebrow}</p>
+            <p className="kicker">
+              <img className="kicker-mark" src="/logo-small.png" alt="" width="26" height="26" />
+              {t.eyebrow}
+            </p>
             <h1>
               Bazaar<span>Ready</span>
             </h1>
@@ -956,7 +959,10 @@ export default function App() {
       />
 
       <footer className="foot">
-        <span>BazaarReady</span>
+        <span className="foot-brand">
+          <img src="/logo-small.png" alt="" width="22" height="22" />
+          BazaarReady
+        </span>
         <a className="foot-mail" href="/contact">
           {h.contact} · support@bazaarready.com
         </a>
