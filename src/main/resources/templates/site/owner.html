@@ -29,7 +29,24 @@
             <a href="#messages-section">💬 Messages</a>
         </nav>
     </section>
+    <!-- Shown once the shop is doing well; the owner can hide it for 30 days or for good (kept in this browser). -->
+    <section class="card domain-nudge" th:if="${domainNudge != null}" data-domain-nudge hidden aria-label="Your own domain">
+        <p class="nudge-head">🎉 <strong th:text="${domainNudge.headline()}">Your shop has had 7 orders.</strong></p>
+        <p>Customers trust a shop with its own name<th:block th:if="${domainNudge.domain() != null}">, like
+            <strong th:text="${domainNudge.domain()}">yourshop.in</strong></th:block>.<th:block th:if="${domainNudge.price() != null}">
+            At GoDaddy it costs <span th:text="${domainNudge.price()}">about ₹299</span>.</th:block>
+            Your site stays free at bazaarready.com either way.</p>
+        <p class="nudge-actions">
+            <a class="btn small" href="#domain" data-nudge="later">See the costs</a>
+            <button type="button" class="btn small outline" data-nudge="later">Not now</button>
+            <button type="button" class="linkish" data-nudge="never">Don't ask again</button>
+        </p>
+    </section>
     <style>
+        .domain-nudge { margin-top: 1rem; padding: 1rem 1.2rem; border-left: 4px solid var(--brand); display: grid; gap: .5rem; }
+        .domain-nudge p { margin: 0; }
+        .nudge-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+        .linkish { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; opacity: .75; }
         .owner-tabs { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1.2rem;
             padding: .6rem 0; background: var(--bg); }
         .owner-tabs a { padding: .55rem .95rem; border-radius: 999px; border: 1px solid var(--line, rgba(127,127,127,.35));
@@ -120,7 +137,7 @@
             <button class="btn" th:disabled="${run != null and run.running()}" th:text="${run != null and run.running()} ? 'Testing…' : (${run == null} ? 'Test my site' : 'Test again')">Test my site</button>
             <button class="btn outline" name="deep" value="true" th:disabled="${(run != null and run.running()) or !deepAllowed}">Deep test: everyone who fits (up to 40)</button>
         </form>
-        <p style="color:var(--muted);font-size:0.92rem;margin-top:0.5rem" th:text="${deepAllowed} ? 'A deep test sends every customer that fits your site. It takes about five to ten minutes, and you can leave this page and come back. You can run one deep test a day.' : 'You have used today''s deep test, or deep tests are busy right now. Try again tomorrow; normal tests work any time.'">Deep test note</p>
+        <p style="color:var(--muted);font-size:0.92rem;margin-top:0.5rem" th:text="${deepAllowed} ? 'A deep test sends every customer that fits your site. It takes about five to ten minutes, and you can leave this page and come back. You can run one deep test a day.' : 'The deep test for today is used up, or deep tests are busy right now. Try again tomorrow; normal tests work any time.'">Deep test note</p>
 
         <th:block th:if="${run != null}">
             <div class="panel test-summary" th:if="${run.summary() != null}" style="margin-top:1.4rem">
@@ -283,6 +300,24 @@
     </section>
 </main>
 <th:block th:replace="~{site/owner-extras :: script}"></th:block>
+<script th:attr="nonce=${cspNonce}">
+(function () {
+    var box = document.querySelector("[data-domain-nudge]");
+    if (!box) return;
+    var key = "bazaarready.domainNudge." + (document.body.dataset.slug || "");
+    var until = 0;
+    try { until = Number(localStorage.getItem(key) || 0); } catch (e) {}
+    if (until && Date.now() < until) return;
+    box.hidden = false;
+    box.querySelectorAll("[data-nudge]").forEach(function (el) {
+        el.addEventListener("click", function () {
+            var forever = el.dataset.nudge === "never";
+            try { localStorage.setItem(key, String(forever ? 8640000000000000 : Date.now() + 30 * 24 * 3600 * 1000)); } catch (e) {}
+            box.hidden = true;
+        });
+    });
+})();
+</script>
 <script th:if="${checksRunning}" th:attr="nonce=${cspNonce}">setTimeout(function () { location.reload(); }, 4000);</script>
 <script th:attr="nonce=${cspNonce}">
 document.addEventListener("submit", function (event) {

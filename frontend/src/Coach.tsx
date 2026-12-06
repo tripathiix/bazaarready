@@ -27,6 +27,9 @@ async function post(path: string, body: unknown): Promise<string> {
   return ((await response.json()) as { reply: string }).reply;
 }
 
+/** The longest message the coach takes (the server allows the same). */
+const COACH_MAX = 4000;
+
 /** Event that opens the coach from anywhere on the page. */
 export const OPEN_COACH = "bazaarready:open-coach";
 
@@ -131,8 +134,13 @@ export function Coach({ u, language, onUse }: { u: UxStrings; language: string; 
             }
           }}
           placeholder={u.coachPlaceholder}
-          maxLength={2000}
+          maxLength={COACH_MAX}
         />
+        {draft.length > COACH_MAX - 500 && (
+          <p className="hint" aria-live="polite">
+            {draft.length} / {COACH_MAX}
+          </p>
+        )}
         <div className="row">
           {turns.length >= 2 && (
             <button type="button" className="button" onClick={() => void use()} disabled={busy}>
