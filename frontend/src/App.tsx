@@ -13,7 +13,7 @@ import { CHATS, EXTRA, HEAR_QUESTION, ORDERS_LINK } from "./i18nExtra";
 import { canSpeakAloud, speakAloud, useSpeech } from "./useSpeech";
 import { InstagramZipError, canOpenZips, instagramFiles } from "./igZip";
 import { NOTES, useShowcase } from "./showcase";
-import { BUILT_IN, CHIPS, MORE, RTL, loadLanguage, nativeName, pickerName, registerTable, savedExtraLanguage } from "./globalLang";
+import { BUILT_IN, CHIPS, MORE, RTL, htmlLang, loadLanguage, nativeName, pickerName, registerTable, savedExtraLanguage } from "./globalLang";
 import { LanguageOffer } from "./LanguageOffer";
 
 /** One activity-log line in the owner's language, built from what the agent did. */
@@ -192,7 +192,7 @@ export default function App() {
   }
 
   useEffect(() => {
-    document.documentElement.lang = language;
+    document.documentElement.lang = htmlLang(language);
     document.documentElement.dir = RTL.includes(language) ? "rtl" : "ltr";
     applyFonts(language);
   }, [language]);
@@ -403,7 +403,7 @@ export default function App() {
               <button
                 key={code}
                 type="button"
-                lang={code}
+                lang={htmlLang(code)}
                 className={`chip ${code === language ? "is-on" : ""}`}
                 aria-pressed={code === language}
                 disabled={!!translating}
@@ -422,7 +422,7 @@ export default function App() {
               >
                 <option value="">{translating ? `${pickerName(translating)}…` : "More languages"}</option>
                 {MORE.map((code) => (
-                  <option key={code} value={code} lang={code}>
+                  <option key={code} value={code} lang={htmlLang(code)}>
                     {pickerName(code)}
                   </option>
                 ))}

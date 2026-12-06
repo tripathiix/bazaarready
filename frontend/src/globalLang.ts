@@ -30,13 +30,21 @@ export function registerTable(name: string, table: Table) {
 /** The hand-checked languages, which ship with the page. */
 export const BUILT_IN: string[] = Object.keys(STRINGS);
 
-/** The world's main languages, shown as chips. Any not built in are translated the first time. */
-export const CHIPS: string[] = ["en", "es", "fr", "ar", "zh", "pt", "hi", "id"];
+/** Shown as chips: English, Hindi and Hinglish first, then India's other main languages. */
+export const CHIPS: string[] = ["en", "hi", "hinglish", "mr", "gu", "bn", "ta", "te", "kn"];
+
+/** Language codes we accept: two or three letters, or "hinglish" (Hindi typed in English letters). */
+const CODE = /^(hinglish|[a-z]{2,3})$/;
+
+/** The code for the page's lang attribute: Hinglish is Hindi in Latin letters. */
+export function htmlLang(code: string): string {
+  return code === "hinglish" ? "hi-Latn" : code;
+}
 
 /** Every other language, under "More languages", roughly by how many people use them online. */
 export const MORE: string[] = [
-  "ja", "de", "ru", "bn", "ur", "sw", "ko", "it", "tr", "vi", "fa", "th", "pl", "nl", "uk", "ms", "fil",
-  "ta", "te", "mr", "gu", "kn", "ml", "pa", "ro", "el", "he", "cs", "hu", "sv", "ha", "yo", "am", "zu",
+  "es", "fr", "ar", "zh", "pt", "id", "ml", "pa", "ur", "or", "as",
+  "ja", "de", "ru", "sw", "ko", "it", "tr", "vi", "fa", "th", "pl", "nl", "uk", "ms", "fil", "ro", "el", "he", "cs", "hu", "sv", "ha", "yo", "am", "zu",
   "ig", "so", "ne", "si", "my", "km", "az", "kk", "uz",
 ];
 
@@ -45,6 +53,7 @@ export const RTL = ["ar", "ur", "fa", "he", "ps", "sd", "yi"];
 
 /** The language's name in itself: "Español", "العربية", "日本語". */
 export function nativeName(code: string): string {
+  if (code === "hinglish") return "Hinglish";
   try {
     const name = new Intl.DisplayNames([code], { type: "language" }).of(code);
     if (name && name !== code) return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
@@ -56,6 +65,7 @@ export function nativeName(code: string): string {
 
 /** Its name in English as well, so people can find it in the list: "Kiswahili (Swahili)". */
 export function pickerName(code: string): string {
+  if (code === "hinglish") return "Hinglish (Hindi in English letters)";
   const own = nativeName(code);
   let english = code;
   try {
@@ -72,14 +82,14 @@ const STORAGE_KEY = "bazaarready.language";
 export function savedExtraLanguage(): string | null {
   // A shared link can pick the language: bazaarready.com/?lang=es
   const fromLink = new URLSearchParams(window.location.search).get("lang");
-  if (fromLink && /^[a-z]{2,3}$/.test(fromLink) && !BUILT_IN.includes(fromLink)) return fromLink;
+  if (fromLink && CODE.test(fromLink) && !BUILT_IN.includes(fromLink)) return fromLink;
   let saved: string | null = null;
   try {
     saved = window.localStorage.getItem(STORAGE_KEY);
   } catch {
     // storage blocked
   }
-  if (saved) return !BUILT_IN.includes(saved) && /^[a-z]{2,3}$/.test(saved) ? saved : null;
+  if (saved) return !BUILT_IN.includes(saved) && CODE.test(saved) ? saved : null;
   // First visit: open in the browser's language when we offer it (a visitor in Madrid gets Spanish).
   for (const preferred of navigator.languages ?? [navigator.language]) {
     const code = preferred.split("-")[0].toLowerCase();
@@ -111,9 +121,10 @@ function install(code: string, data: Record<string, unknown>) {
     const english = table.en;
     const translated = data[name] ?? english;
     if (name === "STRINGS") {
-      table[code] = { ...(english as object), ...(translated as object), name: nativeName(code), speech: code };
+      // Hinglish is spoken Hindi, written down in English letters, which Indian English speech recognition does.
+      table[code] = { ...(english as object), ...(translated as object), name: nativeName(code), speech: code === "hinglish" ? "en-IN" : code };
     } else if (name === "SIDE") {
-      table[code] = { ...(english as object), ...(translated as object), locale: code };
+      table[code] = { ...(english as object), ...(translated as object), locale: htmlLang(code) };
     } else {
       table[code] = translated;
     }

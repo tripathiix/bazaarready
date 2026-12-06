@@ -50,19 +50,19 @@ export const EXTRA: Record<LanguageCode, ExtraStrings> = {
   },
 };
 
-/** "We're open" in languages from around the world, for the hanging sign that flips between them. */
+/** "We're open" in India's languages first, then a few from around the world, for the hanging sign that flips between them. */
 export const OPEN_SIGN: { lang: string; text: string }[] = [
   { lang: "en", text: "We're open" },
   { lang: "hi", text: "दुकान खुली है" },
-  { lang: "es", text: "Abierto" },
-  { lang: "ta", text: "கடை திறந்திருக்கு" },
-  { lang: "fr", text: "Ouvert" },
-  { lang: "ar", text: "مفتوح" },
+  { lang: "hi-Latn", text: "Dukaan khuli hai" },
+  { lang: "mr", text: "दुकान उघडं आहे" },
+  { lang: "gu", text: "દુકાન ખુલ્લી છે" },
   { lang: "bn", text: "দোকান খোলা আছে" },
-  { lang: "pt", text: "Aberto" },
-  { lang: "zh", text: "营业中" },
+  { lang: "ta", text: "கடை திறந்திருக்கு" },
   { lang: "kn", text: "ಅಂಗಡಿ ತೆರೆದಿದೆ" },
-  { lang: "id", text: "Buka" },
+  { lang: "es", text: "Abierto" },
+  { lang: "ar", text: "مفتوح" },
+  { lang: "zh", text: "营业中" },
 ];
 
 /** Label for the button that reads the agent's question aloud. */
