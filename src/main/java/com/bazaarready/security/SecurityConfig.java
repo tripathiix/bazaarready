@@ -94,7 +94,8 @@ class SecurityConfig {
                         .anyRequest().permitAll())
                 .formLogin(f -> f.loginPage("/login").loginProcessingUrl("/login")
                         .usernameParameter("email").passwordParameter("password")
-                        .defaultSuccessUrl("/", false).failureUrl("/login?error").permitAll())
+                        // Back to the page they were going to (an owner page, Publish, Test); otherwise "My sites".
+                        .defaultSuccessUrl("/account", false).failureUrl("/login?error").permitAll())
                 .oauth2Login(o -> {
                     if (googleId.isBlank() || googleSecret.isBlank()) {
                         o.disable();
@@ -107,7 +108,7 @@ class SecurityConfig {
                                             .scope("openid", "email", "profile")
                                             .userNameAttributeName("email").build()))
                             .userInfoEndpoint(u -> u.oidcUserService(googleUsers(accounts)))
-                            .defaultSuccessUrl("/", false)
+                            .defaultSuccessUrl("/account", false)
                             .failureUrl("/login?google");
                 })
                 .logout(l -> l.logoutUrl("/logout").logoutSuccessUrl("/?signedout").deleteCookies("JSESSIONID"))

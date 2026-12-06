@@ -91,6 +91,14 @@ export default function App() {
 
   const [description, setDescription] = useState("");
   const [session, setSession] = useState<SessionView | null>(null);
+  // Set when the owner signed in to publish: once the site is live, take them to its dashboard.
+  const openDashboardWhenLive = useRef(false);
+  useEffect(() => {
+    if (openDashboardWhenLive.current && session?.published && session.ownerPath) {
+      openDashboardWhenLive.current = false;
+      window.location.href = session.ownerPath;
+    }
+  }, [session]);
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -185,6 +193,7 @@ export default function App() {
           // Back from signing in to publish: finish the publish the owner already asked for.
           if (query.get("publish") === "1" && found.status === "WAITING_APPROVAL") {
             window.history.replaceState(null, "", `/?session=${id}`);
+            openDashboardWhenLive.current = true;
             void run(() => sendApproval(id, true));
           }
         })
@@ -823,7 +832,20 @@ export default function App() {
                   </p>
                 )}
                 {session.ownerPath && (
-                  <form className="test-first" method="post" action={`${session.ownerPath}/test`} target="_blank">
+                  <form
+                    className="test-first"
+                    method="post"
+                    action={`${session.ownerPath}/test`}
+                    target="_blank"
+                    onSubmit={(event) => {
+                      // Tests run on the owner's private dashboard, which needs an account. Sign in first,
+                      // then come back to this chat, which starts the test.
+                      if (!me?.signedIn) {
+                        event.preventDefault();
+                        window.location.href = `/publish-signin?session=${session.id}&then=test`;
+                      }
+                    }}
+                  >
                     <input type="hidden" name="_csrf" value={csrfToken()} />
                     <p className="hint">{TEST_LINE}</p>
                     <button type="submit" className="button">
