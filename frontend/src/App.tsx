@@ -945,6 +945,9 @@ export default function App() {
         <a className="foot-mail" href="/usage">
           {h.usage}
         </a>
+        <a className="foot-mail" href="/privacy">
+          Privacy
+        </a>
         <span className="holo">
           Crafted with <span aria-label="love">♥</span> by Yashi Tripathi
         </span>

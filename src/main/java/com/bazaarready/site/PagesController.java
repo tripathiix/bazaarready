@@ -70,6 +70,11 @@ class PagesController {
         return "guide";
     }
 
+    @GetMapping("/privacy")
+    String privacy() {
+        return "privacy";
+    }
+
     @GetMapping("/features")
     String features() {
         return "features";

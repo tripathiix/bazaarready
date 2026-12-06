@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head th:replace="~{pages/parts :: head('Privacy · BazaarReady', 'What BazaarReady keeps about you and the people who visit your website, why, and how to have it deleted.')}"></head>
+<body>
+<div th:replace="~{pages/parts :: top('privacy')}"></div>
+<style>
+    .policy { padding: 1.6rem; display: grid; gap: 1.3rem; margin-top: 2rem; max-width: 52rem; }
+    .policy h2 { margin: 0 0 .3rem; font-size: 1.25rem; }
+    .policy p, .policy li { margin: 0; color: #cfc7de; line-height: 1.6; }
+    .policy ul { margin: .3rem 0 0; padding-inline-start: 1.2rem; display: grid; gap: .3rem; }
+</style>
+<main class="wrap">
+    <p class="hand rise" style="margin-top:2.4rem">Plain words, no small print</p>
+    <h1 class="rise" style="margin-top:.3rem">Privacy</h1>
+    <p class="lead rise">What BazaarReady keeps, why, and how to have it deleted. Last updated 6 December 2026.</p>
+
+    <section class="card policy rise">
+        <div>
+            <h2>Who we are</h2>
+            <p>BazaarReady (bazaarready.com) helps small businesses and creators build a website by chatting. It is run by
+                Yashi Tripathi. Write to <a href="mailto:support@bazaarready.com">support@bazaarready.com</a> with any question about your data.</p>
+        </div>
+        <div>
+            <h2>If you build a website</h2>
+            <ul>
+                <li><strong>Your account:</strong> your name and email. If you sign up with a password, we store only a scrambled (hashed) form of it.
+                    If you sign in with Google, we receive your name and email from Google and nothing else.</li>
+                <li><strong>Your business:</strong> what you tell the assistant or import from WhatsApp or Instagram chats, such as your products,
+                    prices, hours, location and contact number, so we can build and run your website. Names and phone numbers of other people
+                    in imported chats are removed before anything is saved.</li>
+                <li><strong>Photos you upload</strong> for your website.</li>
+            </ul>
+        </div>
+        <div>
+            <h2>If you visit a website made with BazaarReady</h2>
+            <p>If you place an order, book, make an offer or send a message, the details you type (such as your name, phone number and
+                message) are kept so the business can reply to you. Only that business sees them.</p>
+        </div>
+        <div>
+            <h2>AI</h2>
+            <p>The assistant, translations, photo choices and test customers use Claude, made by Anthropic. The text needed for each task
+                is sent to Anthropic to be processed. Anthropic does not use it to train its models. Our <a href="/usage">AI usage page</a>
+                shows how much AI BazaarReady uses, as totals only, with no personal details.</p>
+        </div>
+        <div>
+            <h2>Cookies and your browser</h2>
+            <ul>
+                <li>A sign-in cookie, so you stay signed in, and a security cookie that protects forms.</li>
+                <li>Your chosen language and cart are remembered in your browser, not on our server.</li>
+                <li>No advertising or tracking cookies, and no analytics services.</li>
+            </ul>
+        </div>
+        <div>
+            <h2>Your location</h2>
+            <p>To suggest languages, we look up your country from your internet address on our own server, using the free DB-IP database.
+                The address and country are not stored.</p>
+        </div>
+        <div>
+            <h2>Where it is kept</h2>
+            <p>On our server in Singapore, run by GoDaddy, with daily backups. Data travels over secure connections (HTTPS).</p>
+        </div>
+        <div>
+            <h2>Sharing</h2>
+            <p>We never sell your data or share it for advertising. It is shared only with the services named above (Anthropic for AI,
+                Google for Google sign-in, GoDaddy for hosting and email) and only as needed to run BazaarReady.</p>
+        </div>
+        <div>
+            <h2>Deleting your data</h2>
+            <p>Email <a href="mailto:support@bazaarready.com">support@bazaarready.com</a> from the address on your account, and we will delete
+                your account, your websites and their orders and messages within 30 days.</p>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{pages/parts :: foot}"></footer>
+</body>
+</html>
