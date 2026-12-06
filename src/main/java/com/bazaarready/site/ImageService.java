@@ -224,6 +224,9 @@ public class ImageService {
             10 = the thing is clearly the main subject in a good, clear photo; 6 = recognisably the thing, fine
             to use; 3 = the thing is there but small, odd, or antique/museum-like when an everyday product
             is meant; 0 = a different thing, a drawing, a document, or unsuitable for a shop.
+            Score 3 or less for photos that are old, black-and-white, blurry, dark, heavily watermarked,
+            or that clearly show a different country or culture than the search words name (for example a
+            European castle for "udaipur city palace"). Prefer bright, modern photos a business would choose.
             Reply with only JSON: {"scores": [<one number per photo, in order>]}
             """;
 
