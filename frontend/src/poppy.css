@@ -159,6 +159,9 @@ input, select, textarea { color: #222222; }
   box-shadow: 3px 3px 0 #222222;
 }
 .button:hover:not(:disabled) { background: #fff3ea; border-color: #222222; }
+/* Upload buttons are labels; the old dark-theme rule for label.button made their text pale mint. */
+label.button { color: #222222; border-color: #222222; font-weight: 700; }
+label.button:hover { background: #fff3ea; }
 .button:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 0 0 0 #222222; }
 .button.primary {
   background: #ff7a2f;

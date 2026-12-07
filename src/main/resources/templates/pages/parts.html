@@ -184,6 +184,8 @@
                 current = el;
                 if (!el) return;
                 var r = el.getBoundingClientRect();
+                // Tall cards (a whole policy, a long table) would swing and flicker as the pointer moves: keep them still.
+                if (r.height > 420) { reset(el); current = null; return; }
                 var x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
                 el.style.setProperty('--ry', ((x - 0.5) * 12).toFixed(2) + 'deg');
                 el.style.setProperty('--rx', ((0.5 - y) * 9).toFixed(2) + 'deg');

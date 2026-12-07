@@ -118,4 +118,5 @@ html body .foot { background: #222222; color: #ff7a2f; margin-top: 3rem; padding
 html body .foot .foot-mail { color: #e9e2f5; text-transform: none; font-family: "Anek Latin", system-ui, sans-serif; }
 html body .foot .foot-mail:hover { color: #ffffff; }
 html body .holo { color: #ffffff; border-color: rgba(255, 255, 255, 0.35); text-transform: none; font-family: "Anek Latin", system-ui, sans-serif; }
-html body section.block > p, html body .step p, html body .side p, html body .sent p, html body .body p { color: #4a4458; }
+html body section.block > p, html body .step p, html body .side p, html body .sent p, html body .body p,
+html body .feature p, html body .how p, html body .policy p, html body .policy li { color: #4a4458; }
