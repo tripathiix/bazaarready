@@ -115,7 +115,10 @@ public class HaggleService {
         Long asked = customerPrice(message, list);
         if (asked != null && asked >= lowestForQty) {
             context.append("\n(The customer's offer of ").append(currency).append(units(asked))
-                    .append(" is at or above your lowest price. Do not offer less than that: accept it, or ask for a little more.)\n");
+                    .append(" is acceptable. Accept it now at exactly ").append(currency).append(units(Math.min(asked, list)))
+                    .append(" (price ").append(units(Math.min(asked, list))).append(", deal true)")
+                    .append(asked > list ? " and tell them that is the full price, so they pay less than they offered" : "")
+                    .append(". Do not offer any other price.)\n");
         }
         context.append("\n(").append(replyLanguage(message)).append(")\n");
 
@@ -152,10 +155,16 @@ public class HaggleService {
         long lowest = agreedQty >= extras.haggleMinQty() ? floor : list;
         long proposed = Math.max(lowest, Math.min(list, offer));
         offer = proposed;
-        if (asked != null && asked >= lowest && proposed < asked) {
-            // The model went below what the customer offered: the shop simply takes the customer's price.
+        if (asked != null && asked >= lowest) {
+            // The customer offered a price the shop can take: the deal is fixed at exactly that price
+            // (or the list price, if they offered more). The shop never goes lower, nor asks for more.
             offer = Math.min(list, asked);
-            text = text.replace(units(proposed), units(offer));
+            if (proposed != offer) {
+                text = text.replace(units(proposed), units(offer));
+            }
+            if (asked > list) {
+                text = text.replace(units(asked), units(offer)); // they offered more than the price: they pay the price
+            }
             deal = true;
         } else if (deal && asked != null && proposed != asked) {
             // The customer named one price and the shop answered with another: that is a counter-offer,
