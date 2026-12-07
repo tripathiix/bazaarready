@@ -123,6 +123,17 @@ public class ProfileService {
         product.setDescription(blankToNull(edit.description()));
     }
 
+    /** The owner picked another layout or colour from their dashboard. Content stays exactly as it is. */
+    @Transactional
+    public void setDesign(UUID id, String layout, String theme) {
+        if (!layout.matches(Business.LAYOUT_PATTERN) || !theme.matches(Business.THEME_PATTERN)) {
+            throw new IllegalArgumentException("Unknown design");
+        }
+        Business business = find(id);
+        business.setLayout(layout);
+        business.setTheme(theme);
+    }
+
     @Transactional
     public ProfileResponse publish(UUID id) {
         Business business = find(id);
