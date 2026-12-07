@@ -458,6 +458,10 @@
         .hg-deal p { margin: 0 0 0.8rem; font-weight: 700; color: var(--wa); }
 
         /* ---- Two-language chat ---- */
+        .lang-pick { display: block; text-align: center; margin: 0.6rem auto 1rem; }
+        .lang-pick select { width: auto; min-height: 2.4rem; padding: 0.3rem 0.8rem; border-radius: 999px; font-size: 0.9rem; }
+        .sample-sent { margin: 0.8rem auto; max-width: 64rem; padding: 0.8rem 1rem; border-radius: 12px; background: #fff4d6; color: #3a2a00; border: 2px solid #e0a800; font-size: 0.95rem; }
+        .sample-sent a { color: inherit; font-weight: 700; }
         .chat-fab { position: fixed; inset-inline-end: 1rem; bottom: 1rem; z-index: 40; border: 0; cursor: pointer; border-radius: 999px;
             background: var(--brand); color: #ffffff; font: inherit; font-weight: 800; padding: 0.8rem 1.2rem; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28); }
         .chat-fab::before { content: "💬 "; }
@@ -662,6 +666,11 @@
     <div class="closed-bar" role="status" data-closed-bar th:hidden="${openNow}" th:text="${L.of('closed_bar')}">Closed now</div>
     <div class="sample-bar" role="note" th:if="${sample}">Sample site made with BazaarReady. Orders and messages here are not sent.
         <a href="/templates" target="_top">All templates</a> · <a th:href="${'/?design=' + layout}" target="_top">Use this design →</a></div>
+    <div class="sample-sent" role="status" th:if="${sample and param.sample != null}">
+        <strong>This is a sample site, so nothing was sent.</strong>
+        On a real BazaarReady site the owner gets your order or message straight away.
+        <a href="/">Make one like this for your business →</a>
+    </div>
     <nav class="bar wrap" aria-label="Main">
         <a class="brand" th:href="${base}" th:text="${shop.name()}">Name</a>
         <span class="open-pill" data-open-pill th:unless="${comingSoon}" th:classappend="${openNow} ? 'is-open' : 'is-closed'"
@@ -827,6 +836,36 @@
         function read(code) {
             BRLang.translate(code, { kind: "site", note: "🌐 " + BRLang.nativeName(code) + "…" }).then(original);
         }
+        // Always-visible picker in the footer, so a visitor whose browser is in English can still read in Hindi.
+        (function picker() {
+            var foot = document.querySelector("footer") || document.body;
+            var label = document.createElement("label");
+            label.className = "lang-pick";
+            label.setAttribute("translate", "no");
+            var select = document.createElement("select");
+            select.setAttribute("aria-label", "Read this site in another language");
+            ["", "en", "hi", "mr", "gu", "bn", "ta", "te", "kn", "ml", "pa", "ur"].forEach(function (code) {
+                var o = document.createElement("option");
+                o.value = code;
+                o.textContent = code ? BRLang.nativeName(code) : "🌐 Language";
+                if (code && code === (chosen || page)) o.selected = true;
+                select.appendChild(o);
+            });
+            select.addEventListener("change", function () {
+                var code = select.value;
+                if (!code) return;
+                var url = new URL(location.href);
+                if (code === page) {
+                    try { localStorage.removeItem(KEY); localStorage.setItem("bazaarready.langOffer", "1"); } catch (e) { /* fine */ }
+                    url.searchParams.delete("lang");
+                } else {
+                    url.searchParams.set("lang", code);
+                }
+                location.href = url.toString();
+            });
+            label.appendChild(select);
+            foot.appendChild(label);
+        })();
         if (chosen && chosen !== page) { read(chosen); return; }
         if (chosen) return;
         BRLang.offer({
@@ -1131,7 +1170,11 @@
             var mine = (navigator.language || 'en').toLowerCase().split('-')[0];
             if (select.querySelector('option[value="' + mine + '"]')) select.value = mine;
             function show() { start.hidden = !!token; thread.hidden = !token; }
+            var seen = {};
             function add(m) {
+                // Two fetches can overlap (right after sending, and the 4-second check): show each message once.
+                if (seen[m.id]) return;
+                seen[m.id] = true;
                 last = Math.max(last, m.id);
                 var div = document.createElement('div');
                 div.className = 'bubble' + (m.mine ? ' me' : '');
@@ -1192,6 +1235,9 @@
                 });
             });
         })();
+
+        // A sample shop "took" the order: empty the cart so it doesn't look like it is still waiting.
+        if (document.querySelector('.sample-sent')) { try { localStorage.removeItem(KEY); localStorage.removeItem(DEALS); } catch (e) { /* fine */ } badge(); }
 
         // "Add to cart" buttons anywhere on the site.
         document.addEventListener('click', function (event) {

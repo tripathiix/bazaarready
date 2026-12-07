@@ -24,6 +24,7 @@ public final class SiteLabels {
         put("about_title", "About us");
         put("details_title", "Good to know");
         put("order_ahead", "Please give {days} days' notice.");
+        put("order_ahead_one", "Please give a day's notice.");
         put("hours", "Timings");
         put("location", "Where we are");
         put("faq", "Common questions");
@@ -41,6 +42,7 @@ public final class SiteLabels {
         put("cart_title", "Your cart");
         put("cart_empty", "Your cart is empty.");
         put("quantity", "Quantity");
+        put("item", "Item");
         put("remove", "Remove");
         put("total", "Total");
         put("continue_shopping", "Keep shopping");

@@ -1,6 +1,5 @@
 package com.bazaarready.site;
 
-import com.bazaarready.common.NotFoundException;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
@@ -94,8 +93,8 @@ class PagesController {
         // Old links used the design's key: show that design's first sample.
         Design design = all.stream().filter(d -> d.key().equals(key)).findFirst()
                 .or(() -> all.stream().filter(d -> d.layout().equals(key) && d.sitePath() != null).findFirst())
-                .orElseThrow(() -> new NotFoundException("No such template"));
-        if (design.sitePath() == null) {
+                .orElse(null);
+        if (design == null || design.sitePath() == null) {
             return "redirect:/templates";
         }
         model.addAttribute("design", design);

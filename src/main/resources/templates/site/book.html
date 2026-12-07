@@ -7,7 +7,7 @@
 <main class="wrap">
     <section aria-labelledby="title">
         <h1 id="title" style="color:var(--brand)" th:text="${L.of('book_title')}">Request a booking</h1>
-        <p th:if="${shop.noticeDays() != null and shop.noticeDays() > 0}" style="color:var(--muted)" th:text="${L.of('order_ahead', 'days', shop.noticeDays())}">Notice</p>
+        <p th:if="${shop.noticeDays() != null and shop.noticeDays() > 0}" style="color:var(--muted)" th:text="${(shop.noticeDays() == 1 ? L.of('order_ahead_one') : L.of('order_ahead', 'days', shop.noticeDays()))}">Notice</p>
 
         <form class="panel form" method="post" th:action="${base + '/book'}" style="margin-top:1.5rem">
             <p class="error" role="alert" th:if="${error}" th:text="${L.of('check_below')}">Please fix the highlighted fields.</p>

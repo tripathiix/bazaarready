@@ -734,7 +734,9 @@ class SiteController {
         model.addAttribute("ex", ex);
         model.addAttribute("openNow", ex.openNow());
         model.addAttribute("comingSoon", ex.comingSoon());
-        model.addAttribute("haggleOn", ex.haggleOn() && "STORE".equals(shop.style()) && !ex.comingSoon());
+        // Only invite offers when something actually has a price to bargain on.
+        boolean anyPrice = shop.products().stream().anyMatch(p -> p.priceRupees() != null);
+        model.addAttribute("haggleOn", ex.haggleOn() && anyPrice && "STORE".equals(shop.style()) && !ex.comingSoon());
         model.addAttribute("chatOn", !profiles.isSample(shop.id()));
         model.addAttribute("chatLanguages", com.bazaarready.extras.ChatService.LANGUAGES);
         model.addAttribute("store", "STORE".equals(shop.style()) && !ex.comingSoon());
@@ -892,7 +894,28 @@ class SiteController {
 
         public String format(BigDecimal units) {
             BigDecimal value = units.stripTrailingZeros();
-            return symbol + (value.scale() <= 0 ? value.toBigInteger().toString() : units.setScale(2).toPlainString());
+            if (value.scale() > 0) {
+                return symbol + units.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString();
+            }
+            return symbol + group(value.toBigInteger().toString());
+        }
+
+        /** 1400 -> 1,400. Rupees use Indian grouping (1,40,000); other currencies group in thousands. */
+        private String group(String digits) {
+            boolean negative = digits.startsWith("-");
+            String d = negative ? digits.substring(1) : digits;
+            if (d.length() <= 3) {
+                return digits;
+            }
+            String last3 = d.substring(d.length() - 3);
+            String rest = d.substring(0, d.length() - 3);
+            int size = "₹".equals(symbol) || "Rs".equals(symbol) ? 2 : 3;
+            StringBuilder out = new StringBuilder();
+            while (rest.length() > size) {
+                out.insert(0, "," + rest.substring(rest.length() - size));
+                rest = rest.substring(0, rest.length() - size);
+            }
+            return (negative ? "-" : "") + rest + out + "," + last3;
         }
 
         /** Formats an amount held in the smallest unit (paise, cents). */

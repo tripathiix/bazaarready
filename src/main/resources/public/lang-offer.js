@@ -81,7 +81,7 @@
             b.textContent = nativeName(code);
             b.style.cssText = "font:600 15px/1.2 system-ui,sans-serif;padding:0.35rem 0.85rem;border-radius:999px;border:0;" +
                 "background:#ffffff;color:#1f2a5c;cursor:pointer;white-space:nowrap;flex:none" +
-                (phone ? ";font-size:13px;padding:0.25rem 0.65rem" : "");
+                (phone ? ";font-size:14px;padding:0.5rem 0.8rem;min-height:36px" : "");
             b.addEventListener("click", function () { dismiss(); bar.remove(); options.onPick(code); });
             bar.appendChild(b);
         });

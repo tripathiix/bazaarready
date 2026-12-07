@@ -107,7 +107,7 @@ export function Coach({ u, language, onUse }: { u: UxStrings; language: string; 
         <p className="coach-msg from-coach">{u.coachIntro}</p>
         {turns.map((turn, i) => (
           <p key={i} className={`coach-msg ${turn.role === "user" ? "from-you" : "from-coach"}`}>
-            {turn.content}
+            {turn.role === "assistant" ? tidy(turn.content) : turn.content}
           </p>
         ))}
         {busy && <p className="coach-msg from-coach thinking">{u.coachThinking}</p>}
@@ -154,4 +154,20 @@ export function Coach({ u, language, onUse }: { u: UxStrings; language: string; 
       </form>
     </aside>
   );
+}
+
+/** Claude sometimes answers with Markdown. Show **bold** as bold and "- " lines as bullets, never the raw stars. */
+function tidy(text: string) {
+  return text.split("\n").map((line, i) => {
+    const bullet = /^\s*[-*]\s+/.test(line);
+    const body = line.replace(/^\s*[-*]\s+/, "").replace(/^#+\s*/, "");
+    const parts = body.split(/\*\*(.+?)\*\*/g).map((part, j) => (j % 2 ? <strong key={j}>{part}</strong> : part.replace(/\*\*/g, "")));
+    return (
+      <span key={i}>
+        {i > 0 && "\n"}
+        {bullet && "• "}
+        {parts}
+      </span>
+    );
+  });
 }

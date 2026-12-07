@@ -153,7 +153,7 @@
         </form>
         <div class="mart-strip">
             <span th:if="${shop.tagline()}" th:text="${shop.tagline()}">Tagline</span>
-            <span th:if="${shop.noticeDays() != null and shop.noticeDays() > 0}" th:text="${L.of('order_ahead', 'days', shop.noticeDays())}">Notice</span>
+            <span th:if="${shop.noticeDays() != null and shop.noticeDays() > 0}" th:text="${(shop.noticeDays() == 1 ? L.of('order_ahead_one') : L.of('order_ahead', 'days', shop.noticeDays()))}">Notice</span>
             <span th:if="${shop.location()}" th:text="${shop.location()}">Location</span>
         </div>
     </div>
@@ -422,7 +422,7 @@
                 <p th:text="${shop.deliveryNotes()}">Notes</p>
             </div>
             <div th:if="${shop.noticeDays() != null and shop.noticeDays() > 0}">
-                <p><strong th:text="${L.of('order_ahead', 'days', shop.noticeDays())}">Notice</strong></p>
+                <p><strong th:text="${(shop.noticeDays() == 1 ? L.of('order_ahead_one') : L.of('order_ahead', 'days', shop.noticeDays()))}">Notice</strong></p>
             </div>
             <div th:if="${shop.hours()}">
                 <h3 th:text="${L.of('hours')}">Timings</h3>
