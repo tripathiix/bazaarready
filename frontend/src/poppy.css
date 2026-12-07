@@ -262,3 +262,10 @@ label.button:hover { background: #fff3ea; }
 @media (max-width: 760px) { .poppy-art { width: 13rem; margin: 0.5rem 0 0 auto; } }
 .poppy-art { margin-top: 0.4rem; margin-bottom: 1.4rem; }
 .poppy-art .c { bottom: 2%; }
+
+/* Question forms: every box the full width of its column and the same height, so the form lines up;
+   text boxes grow downwards only, never past the card. */
+.qfield { position: relative; min-width: 0; }
+.qfield input, .qfield select, .qfield textarea { width: 100%; max-width: 100%; box-sizing: border-box; min-height: 2.9rem; }
+.qfield textarea { resize: vertical; min-height: 5.5rem; }
+textarea { max-width: 100%; box-sizing: border-box; resize: vertical; }
