@@ -281,7 +281,17 @@ public class AgentService {
             copy.put("source", "WHATSAPP".equals(session.getSource()) ? Business.Source.WHATSAPP.name()
                     : "INSTAGRAM".equals(session.getSource()) ? Business.Source.INSTAGRAM.name() : Business.Source.DESCRIPTION.name());
             if ("UPDATE".equals(session.getSource())) {
-                copy.put("source", profiles.get(session.getBusinessId()).source().name());
+                ProfileResponse current = profiles.get(session.getBusinessId());
+                copy.put("source", current.source().name());
+                // The model re-sends the whole site on every change and sometimes leaves parts out (FAQs, hours,
+                // sections). Leaving a part out keeps it as it was; an empty list or text still removes it.
+                JsonNode before = json.valueToTree(current);
+                for (var part : ProfileRequest.class.getRecordComponents()) {
+                    String name = part.getName();
+                    if ((!copy.has(name) || copy.get(name).isNull()) && before.hasNonNull(name)) {
+                        copy.set(name, before.get(name));
+                    }
+                }
             }
             request = json.treeToValue(copy, ProfileRequest.class);
         } catch (JsonProcessingException | IllegalArgumentException | ClassCastException e) {

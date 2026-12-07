@@ -234,8 +234,13 @@ class SiteController {
     @GetMapping("/s/{slug}/item/{itemId}")
     String item(@PathVariable String slug, @PathVariable UUID itemId, Model model) {
         ProfileResponse shop = common(slug, model, "catalogue");
-        model.addAttribute("item", shop.products().stream().filter(p -> p.id().equals(itemId)).findFirst()
-                .orElseThrow(() -> new NotFoundException("No such item")));
+        var item = shop.products().stream().filter(p -> p.id().equals(itemId)).findFirst();
+        if (item.isEmpty()) {
+            // An old link (the owner changed the site since, or shared it before an update): show the shop's items
+            // instead of "no shop at this address".
+            return "redirect:/s/" + shop.slug() + "/catalogue";
+        }
+        model.addAttribute("item", item.get());
         return "site/item";
     }
 
