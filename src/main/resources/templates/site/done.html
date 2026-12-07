@@ -25,7 +25,7 @@
                 <table>
                     <tbody>
                     <tr th:each="line : ${orderLines}">
-                        <td><span th:text="${line.name()}">Item</span><span th:if="${doneKind == 'order'}"> × <span th:text="${line.quantity()}">1</span></span></td>
+                        <td><span th:text="${line.name()}">Item</span><span th:if="${doneKind == 'order'}"> × <span th:text="${line.quantity()}">1</span><span class="unit" th:if="${lineUnits != null and lineUnits[line.productId()] != null}" th:text="${' ' + lineUnits[line.productId()]}"> per kg</span></span></td>
                         <td class="num" th:if="${line.unitPricePaise() > 0}" th:text="${money.minor(line.lineTotalPaise())}">0</td>
                     </tr>
                     <tr th:if="${order.getBookingDate() != null}">
@@ -40,6 +40,10 @@
                 <p th:if="${doneKind == 'order'}" style="margin:0.8rem 0 0">
                     <span class="chip" th:text="${order.getStatus().name() == 'PAID_DEMO'} ? ${L.of('paid_demo')} : (${order.getStatus().name() == 'PAID'} ? ${L.of('pay_paid')} : (${order.getStatus().name() == 'PAY_CHECK'} ? ${L.of('pay_upi_check')} : (${order.getPaymentMethod() == 'whatsapp'} ? ${L.of('pay_whatsapp_sent')} : ${L.of('pay_on_delivery')})))">Payment</span>
                 </p>
+            </div>
+            <div class="panel" th:if="${waOrderLink != null}" style="margin-top:1.2rem;text-align:center">
+                <p style="margin:0 0 0.9rem" th:text="${L.of('wa_last_step', 'name', shop.name())}">One last step</p>
+                <a class="btn wa wide" th:href="${waOrderLink}" rel="noopener" th:text="${L.of('wa_open')}">Open WhatsApp and send</a>
             </div>
         </th:block>
 

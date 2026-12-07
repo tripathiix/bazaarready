@@ -353,9 +353,8 @@ class SiteController {
         }
         String reference = "upi".equals(method) ? clip(ref.replaceAll("[^A-Za-z0-9-]", ""), 40) : null;
         ShopOrder order = orders.choosePayment(shop.id(), orderId, method, isBlank(reference) ? null : reference);
-        if ("whatsapp".equals(method)) {
-            return "redirect:" + com.bazaarready.extras.PaymentService.whatsappOrderLink(digits, whatsappOrderText(shop, order));
-        }
+        // WhatsApp too lands on our own confirmation page first, with the order number and a button
+        // that opens WhatsApp. Jumping straight off the site left customers unsure the order existed.
         return "redirect:/s/" + slug + "/order/" + orderId;
     }
 
@@ -403,6 +402,10 @@ class SiteController {
         ShopOrder order = orders.find(shop.id(), orderId);
         addOrder(model, shop, order);
         model.addAttribute("doneKind", order.getKind() == ShopOrder.Kind.BOOKING ? "booking" : "order");
+        String digits = whatsappDigits(shop);
+        if ("whatsapp".equals(order.getPaymentMethod()) && digits != null) {
+            model.addAttribute("waOrderLink", com.bazaarready.extras.PaymentService.whatsappOrderLink(digits, whatsappOrderText(shop, order)));
+        }
         return "site/done";
     }
 
@@ -795,6 +798,14 @@ class SiteController {
     private void addOrder(Model model, ProfileResponse shop, ShopOrder order) {
         model.addAttribute("order", order);
         model.addAttribute("orderLines", orders.linesOf(order));
+        // The unit of each item (per quintal, per kg), so "× 2" is never ambiguous.
+        java.util.Map<UUID, String> units = new java.util.HashMap<>();
+        for (ProductResponse product : shop.products()) {
+            if (product.unit() != null && !product.unit().isBlank()) {
+                units.put(product.id(), product.unit());
+            }
+        }
+        model.addAttribute("lineUnits", units);
     }
 
     /** The priced products as JSON for the cart page. "</" is escaped so the data cannot close its script tag. */

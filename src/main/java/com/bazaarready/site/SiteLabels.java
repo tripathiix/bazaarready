@@ -87,7 +87,9 @@ public final class SiteLabels {
         put("pay_wa_button", "Send my order on WhatsApp");
         put("pay_upi_check", "UPI payment sent. The shop will confirm it soon.");
         put("pay_paid", "Paid");
-        put("pay_whatsapp_sent", "Sent on WhatsApp");
+        put("pay_whatsapp_sent", "Ordering on WhatsApp");
+        put("wa_last_step", "One last step: send this order to {name} on WhatsApp. The message is already written for you.");
+        put("wa_open", "Open WhatsApp and send");
         put("wa_order_intro", "Hello {name}, I'd like to place this order (number {number}):");
         put("wa_order_total", "Total");
         put("wa_order_name", "Name");
