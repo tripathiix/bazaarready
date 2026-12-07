@@ -261,6 +261,18 @@ public class AgentService {
     }
 
     private void saveProfile(AgentSession session, ArrayNode messages, String toolUseId, JsonNode input) {
+        // The same details again changes nothing; it means the model doesn't know what comes next. Move on for it,
+        // instead of saving in a loop until the step limit.
+        if (session.getBusinessId() != null && input.equals(previousSave(messages))) {
+            ProfileResponse current = profiles.get(session.getBusinessId());
+            if (current.status() == Business.Status.PUBLISHED) {
+                session.finish(AgentSession.Status.DONE, "Your changes are saved and live at " + current.shopPath() + ".");
+            } else {
+                session.pause(AgentSession.Status.WAITING_APPROVAL, toolUseId, "publish_shop", null);
+                logAction(session, "publish_shop", "Ready to publish your shop. Waiting for your approval", AgentAction.Status.WAITING_APPROVAL, null);
+            }
+            return;
+        }
         ProfileRequest request;
         try {
             ObjectNode copy = input.deepCopy();
@@ -311,11 +323,28 @@ public class AgentService {
         saved.products().forEach(p -> queries.add(p.imageQuery()));
         images.ensure(queries);
         addToolResult(messages, toolUseId, "Saved. The site is at " + saved.shopPath()
-                + (saved.status() == Business.Status.PUBLISHED ? ". It is already published, so the change is live now."
-                        : ". It is not published yet."), false);
+                + (saved.status() == Business.Status.PUBLISHED
+                        ? ". It is already published, so the change is live now. Do not save again: finish with a short message."
+                        : ". It is not published yet. Next, call publish_shop so the owner can approve it. Do not save again."), false);
         logAction(session, "save_profile", "Saved your business details: " + saved.products().size()
                 + " item(s), " + saved.faqs().size() + " question(s)", AgentAction.Status.DONE,
                 json.createObjectNode().put("items", saved.products().size()).put("faqs", saved.faqs().size()));
+    }
+
+    /** The details sent in the last save_profile before the current turn, or null. */
+    private static JsonNode previousSave(ArrayNode messages) {
+        for (int i = messages.size() - 2; i >= 0; i--) {
+            JsonNode message = messages.get(i);
+            if (!"assistant".equals(message.path("role").asText())) {
+                continue;
+            }
+            for (JsonNode block : message.path("content")) {
+                if ("tool_use".equals(block.path("type").asText()) && "save_profile".equals(block.path("name").asText())) {
+                    return block.path("input");
+                }
+            }
+        }
+        return null;
     }
 
     private void addToolResult(ArrayNode messages, String toolUseId, String text, boolean isError) {
