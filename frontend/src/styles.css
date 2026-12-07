@@ -1964,7 +1964,7 @@ details.guide[open] summary {
 .lang-offer button:focus-visible { outline: 3px solid #f4a83a; outline-offset: 2px; }
 .lang-offer .lang-offer-x { position: absolute; inset-inline-end: 0.6rem; top: 50%; transform: translateY(-50%);
   background: none; color: #ffffff; font-size: 18px; padding: 0.2rem 0.4rem; }
-.foot-geo { font-size: 0.78rem; opacity: 0.75; }
+.foot-geo { font-size: 0.78rem; color: #b9b4c7; }
 .foot-geo a { color: inherit; }
 
 /* The small BazaarReady mark, on a white tile so it shows on light and dark backgrounds. */
