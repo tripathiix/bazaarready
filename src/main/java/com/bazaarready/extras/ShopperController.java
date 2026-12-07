@@ -25,7 +25,7 @@ import java.util.UUID;
 @RestController
 class ShopperController {
 
-    record HaggleRequest(UUID productId, Integer quantity, List<HaggleService.Turn> history, String message) {
+    record HaggleRequest(UUID productId, Integer quantity, List<HaggleService.Turn> history, String message, String accept) {
     }
 
     record ChatStart(String name, String language) {
@@ -64,7 +64,8 @@ class ShopperController {
         if (!ex.haggleOn()) {
             return error("This shop doesn't bargain online.");
         }
-        if (request.productId() == null || blank(request.message())) {
+        boolean accepting = !blank(request.accept());
+        if (request.productId() == null || (!accepting && blank(request.message()))) {
             return error("Write your offer first.");
         }
         ProductResponse product = shop.products().stream().filter(p -> p.id().equals(request.productId()))
@@ -72,13 +73,25 @@ class ShopperController {
         if (product.priceRupees() == null) {
             return error("This item has no fixed price to bargain on.");
         }
-        List<HaggleService.Turn> history = request.history() == null ? List.of() : request.history();
-        HaggleService.Reply reply = haggle.haggle(shop, ex, product, request.quantity() == null ? 1 : request.quantity(),
-                history, request.message());
+        HaggleService.Reply reply;
+        if (accepting) {
+            try {
+                reply = haggle.accept(shop, product, request.accept());
+            } catch (IllegalArgumentException e) {
+                return error(e.getMessage());
+            }
+        } else {
+            List<HaggleService.Turn> history = request.history() == null ? List.of() : request.history();
+            reply = haggle.haggle(shop, ex, product, request.quantity() == null ? 1 : request.quantity(),
+                    history, request.message());
+        }
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("reply", reply.text());
         body.put("offer", com.bazaarready.profile.ProfileService.toUnits(reply.offerMinor()));
         body.put("quantity", reply.quantity());
+        if (reply.acceptToken() != null) {
+            body.put("acceptToken", reply.acceptToken());
+        }
         if (reply.dealId() != null) {
             body.put("dealId", reply.dealId().toString());
             body.put("name", product.name());

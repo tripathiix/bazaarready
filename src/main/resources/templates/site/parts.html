@@ -438,6 +438,7 @@
         .hg-offer.moved { transform: scale(1.18); }
         .hg-log, .chat-log { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem 1.2rem; overflow-y: auto; }
         .hg-log { height: min(18rem, 40vh); }
+        .hg-log .hg-ok { align-self: flex-start; margin-inline-start: 0.2rem; }
         .bubble { margin: 0; max-width: 85%; padding: 0.55rem 0.9rem; border-radius: 16px 16px 16px 4px; background: var(--tint); align-self: flex-start; line-height: 1.45; }
         .bubble p { margin: 0; }
         .bubble.me { align-self: flex-end; background: var(--brand); color: #ffffff; border-radius: 16px 16px 4px 16px; }
@@ -755,7 +756,7 @@
     </div>
 
     <dialog class="haggle" th:if="${haggleOn}" data-haggle-dialog aria-labelledby="hg-title"
-            th:attr="data-currency=${shop.currency()},data-thinking=${L.of('thinking')},data-retry=${L.of('try_again')},data-hear=${L.of('hear_reply')}">
+            th:attr="data-currency=${shop.currency()},data-thinking=${L.of('thinking')},data-retry=${L.of('try_again')},data-hear=${L.of('hear_reply')},data-ok=${L.of('haggle_ok')}">
         <div class="hg-head">
             <h2 id="hg-title" th:text="${L.of('haggle_title')}">Let's bargain</h2>
             <p><strong data-product>Item</strong> · <span th:text="${L.of('haggle_hint')}">Hint</span></p>
@@ -935,7 +936,11 @@
             } catch (e) { return []; }
         }
         function writeDeals(list) { try { localStorage.setItem(DEALS, JSON.stringify(list)); } catch (e) { /* ignore */ } badge(); }
-        function fmt(symbol, value) { return symbol + (Math.round(value * 100) % 100 === 0 ? Math.round(value) : value.toFixed(2)); }
+        function fmt(symbol, value) {
+            var whole = Math.round(value * 100) % 100 === 0;
+            var rupees = symbol === '₹' || /^(rs|inr)$/i.test(symbol || '');
+            return symbol + Number(whole ? Math.round(value) : value).toLocaleString(rupees ? 'en-IN' : 'en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+        }
         function toast(text) {
             var t = document.createElement('div');
             t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = text;
@@ -1137,20 +1142,50 @@
                     wait.remove();
                     if (res.error) { bubble(res.error, false); return; }
                     state.history.push({ from: 'me', text: msg }, { from: 'shop', text: res.reply });
-                    shopBubble(res.reply);
-                    offer.textContent = fmt(symbol, Number(res.offer));
-                    offer.classList.remove('moved'); void offer.offsetWidth; offer.classList.add('moved');
-                    if (res.quantity) qty.value = res.quantity;
-                    if (res.dealId) {
-                        var list = readDeals();
-                        list.push({ id: res.dealId, name: res.name, qty: res.quantity, price: Number(res.offer), until: Date.now() + 29 * 60000 });
-                        writeDeals(list);
-                        form.hidden = true;
-                        deal.hidden = false;
-                    }
+                    var shopSaid = shopBubble(res.reply);
+                    showOffer(res);
+                    if (res.acceptToken) okButton(shopSaid, res);
                 }).catch(function () { wait.remove(); bubble(dlg.dataset.retry, false); })
                   .then(function () { state.busy = false; });
             });
+            function showOffer(res) {
+                offer.textContent = fmt(symbol, Number(res.offer));
+                offer.classList.remove('moved'); void offer.offsetWidth; offer.classList.add('moved');
+                if (res.quantity) qty.value = res.quantity;
+                if (res.dealId) {
+                    var list = readDeals();
+                    list.push({ id: res.dealId, name: res.name, qty: res.quantity, price: Number(res.offer), until: Date.now() + 29 * 60000 });
+                    writeDeals(list);
+                    log.querySelectorAll('.hg-ok').forEach(function (b) { b.remove(); });
+                    form.hidden = true;
+                    deal.hidden = false;
+                }
+            }
+            // One tap takes the shop's offer: no need to type "ok" and wait for the AI to agree.
+            function okButton(after, res) {
+                log.querySelectorAll('.hg-ok').forEach(function (b) { b.remove(); });
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'btn small hg-ok';
+                b.textContent = dlg.dataset.ok.replace('{price}', fmt(symbol, Number(res.offer))) + ' ✓';
+                b.addEventListener('click', function () {
+                    if (!state || state.busy) return;
+                    state.busy = true;
+                    b.disabled = true;
+                    fetch('/s/' + slug + '/haggle', {
+                        method: 'POST', headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ productId: state.id, quantity: Number(qty.value) || 1, accept: res.acceptToken })
+                    }).then(function (r) { return r.json(); }).then(function (out) {
+                        if (out.error) { b.remove(); bubble(out.error, false); return; }
+                        b.remove();
+                        bubble(b.textContent, true);
+                        showOffer(out);
+                    }).catch(function () { b.disabled = false; bubble(dlg.dataset.retry, false); })
+                      .then(function () { state.busy = false; });
+                });
+                after.insertAdjacentElement('afterend', b);
+                log.scrollTop = log.scrollHeight;
+            }
         })();
 
         // ---- Two-language chat: each side writes in their language; the server translates. ----
