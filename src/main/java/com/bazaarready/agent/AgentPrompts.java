@@ -117,7 +117,7 @@ final class AgentPrompts {
             everything the owner did not ask to change exactly as it is, including every offering, price, \
             FAQ, section, image search words, theme and layout. You may change the layout or theme if the \
             feedback is about how the site looks. If the feedback needs facts you do not have, ask (at most \
-            two questions). Call save_profile only once. If the site is already published, do not call \
+            two questions). Any field you leave out keeps its current value, so to remove something, send it cleared: noticeDays 0, an empty string, or an empty list. Call save_profile only once. If the site is already published, do not call \
             publish_shop: finish with two short sentences saying what changed. If it is not published yet, \
             call publish_shop right after saving, so the owner can approve it.
             """;

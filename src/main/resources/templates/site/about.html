@@ -26,7 +26,7 @@
                 <p th:text="${shop.deliveryNotes()}">Notes</p>
             </div>
             <div th:if="${shop.noticeDays() != null and shop.noticeDays() > 0}">
-                <p><strong th:text="${L.of('order_ahead', 'days', shop.noticeDays())}">Notice</strong></p>
+                <p><strong th:text="${(shop.noticeDays() == 1 ? L.of('order_ahead_one') : L.of('order_ahead', 'days', shop.noticeDays()))}">Notice</strong></p>
             </div>
             <div th:if="${shop.hours()}">
                 <h3 th:text="${L.of('hours')}">Timings</h3>
