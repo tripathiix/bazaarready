@@ -150,7 +150,7 @@ class SiteBrowser {
     private static Page parse(String base, String path, int status, String html) {
         Document doc = Jsoup.parse(html);
         Document view = doc.clone();
-        view.select("script,style,svg,noscript,[aria-hidden=true]").remove();
+        view.select("script,style,svg,noscript,[aria-hidden=true],[hidden],template").remove();
         Element body = view.body();
 
         StringBuilder text = new StringBuilder();
