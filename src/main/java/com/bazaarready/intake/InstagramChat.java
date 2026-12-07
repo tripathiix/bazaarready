@@ -23,7 +23,7 @@ import java.util.regex.Pattern;
 public final class InstagramChat {
 
     /** message_1.json, message_2.json … inside messages/inbox/&lt;conversation&gt;/ (or message_requests/). */
-    private static final Pattern MESSAGE_FILE = Pattern.compile("(?i)(^|.*/)message_\\d+\\.json$");
+    private static final Pattern MESSAGE_FILE = Pattern.compile("(?i)(^|.*/)message_\\d+\\.(json|html)$");
     /** Instagram's own notices, not things people wrote. */
     private static final Pattern SKIP = Pattern.compile("(?i)^(liked a message|reacted .{1,8} to your message|"
             + ".* sent an attachment\\.?|.* shared a story\\.?|you sent an attachment\\.?|.* replied to your story|"
@@ -47,7 +47,7 @@ public final class InstagramChat {
     /** Whether one uploaded file is Instagram messages (a message JSON, or a zip holding them). */
     public static boolean isInstagram(byte[] data, String fileName) throws IOException {
         String name = fileName == null ? "" : fileName.toLowerCase(Locale.ROOT);
-        if (name.endsWith(".json")) {
+        if (name.endsWith(".json") || name.matches("(^|.*/)message_\\d+\\.html$")) {
             return true;
         }
         if (SafeZip.isZip(data)) {
@@ -75,7 +75,7 @@ public final class InstagramChat {
                     total += item.data().length;
                     byConversation.computeIfAbsent(folderOf(item.name()), k -> new ArrayList<>()).add(item.data());
                 }
-            } else if (name.toLowerCase(Locale.ROOT).endsWith(".json")) {
+            } else if (name.toLowerCase(Locale.ROOT).endsWith(".json") || name.toLowerCase(Locale.ROOT).endsWith(".html")) {
                 total += data.length;
                 if (total > MAX_JSON_BYTES) {
                     throw new IOException("The Instagram messages are too large. Choose a shorter date range when downloading.");
@@ -91,6 +91,20 @@ public final class InstagramChat {
             List<long[]> order = new ArrayList<>();
             List<WhatsAppChat.Message> messages = new ArrayList<>();
             for (byte[] part : parts) {
+                if (looksLikeHtml(part)) {
+                    // Instagram's default "HTML" download: newest message first, like the JSON one.
+                    List<String[]> html = readHtml(part);
+                    for (int k = 0; k < html.size(); k++) {
+                        String sender = fix(html.get(k)[0]);
+                        String text = fix(html.get(k)[1]);
+                        if (text.isBlank() || sender.isBlank() || SKIP.matcher(text.trim()).matches()) {
+                            continue;
+                        }
+                        order.add(new long[] {-k, messages.size()});
+                        messages.add(new WhatsAppChat.Message(chat, sender, text.replaceAll("\\s+", " ").trim()));
+                    }
+                    continue;
+                }
                 JsonNode root;
                 try {
                     root = JSON.readTree(part);
@@ -112,6 +126,28 @@ public final class InstagramChat {
             for (long[] o : order) {
                 out.add(messages.get((int) o[1]));
             }
+        }
+        return out;
+    }
+
+    private static boolean looksLikeHtml(byte[] data) {
+        int n = Math.min(data.length, 512);
+        String head = new String(data, 0, n, StandardCharsets.UTF_8).stripLeading().toLowerCase(Locale.ROOT);
+        return head.startsWith("<html") || head.startsWith("<!doctype");
+    }
+
+    /** Sender and text of each message block in an HTML message file, in the file's order. */
+    static List<String[]> readHtml(byte[] data) {
+        List<String[]> out = new ArrayList<>();
+        org.jsoup.nodes.Document doc = org.jsoup.Jsoup.parse(new String(data, StandardCharsets.UTF_8));
+        for (org.jsoup.nodes.Element block : doc.select("main div.uiBoxWhite, main > div.pam")) {
+            org.jsoup.nodes.Element who = block.selectFirst("h2");
+            org.jsoup.nodes.Element body = block.selectFirst("div._a6-p");
+            if (who == null || body == null) {
+                continue;
+            }
+            body.select("img, video, audio").remove();
+            out.add(new String[] {who.text(), body.text()});
         }
         return out;
     }
