@@ -54,6 +54,13 @@ public class OrderService {
     /** As above, plus lines already priced on the server, such as bargained deals from haggle mode. */
     @Transactional
     public ShopOrder placeOrder(ProfileResponse shop, Map<UUID, Integer> cart, List<OrderLine> priced, Customer customer, LocalDate deliveryDate) {
+        return placeOrder(shop, cart, priced, customer, deliveryDate, subtotal -> 0L);
+    }
+
+    /** As above, adding the shop's delivery charge, which may depend on the order's value. */
+    @Transactional
+    public ShopOrder placeOrder(ProfileResponse shop, Map<UUID, Integer> cart, List<OrderLine> priced, Customer customer,
+                                LocalDate deliveryDate, java.util.function.LongUnaryOperator deliveryFor) {
         List<OrderLine> lines = new ArrayList<>(priced);
         for (ProductResponse product : shop.products()) {
             Integer quantity = cart.get(product.id());
@@ -68,6 +75,7 @@ public class OrderService {
         }
         long total = lines.stream().mapToLong(OrderLine::lineTotalPaise).sum();
         ShopOrder order = new ShopOrder(shop.id(), ShopOrder.Kind.ORDER, customer.name(), customer.phone(), write(lines), total);
+        order.addDelivery(deliveryFor.applyAsLong(total));
         order.setAddress(customer.address());
         order.setNote(customer.note());
         order.setBookingDate(deliveryDate);

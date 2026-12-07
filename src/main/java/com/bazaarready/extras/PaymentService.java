@@ -62,6 +62,22 @@ public class PaymentService {
         }
     }
 
+    /** A flat delivery charge per order, free from an order value upwards when freeAbovePaise is set. */
+    public record Delivery(Long feePaise, Long freeAbovePaise) {
+        static final Delivery NONE = new Delivery(null, null);
+
+        public boolean charged() {
+            return feePaise != null && feePaise > 0;
+        }
+
+        public long chargeFor(long subtotalPaise) {
+            if (!charged()) {
+                return 0;
+            }
+            return freeAbovePaise != null && subtotalPaise >= freeAbovePaise ? 0 : feePaise;
+        }
+    }
+
     private final JdbcTemplate jdbc;
 
     PaymentService(JdbcTemplate jdbc) {
@@ -90,6 +106,24 @@ public class PaymentService {
         jdbc.update("insert into site_extras (business_id) values (?) on conflict do nothing", businessId);
         jdbc.update("update site_extras set pay_upi = ?, upi_id = ?, pay_cod = ?, pay_whatsapp = ?, updated_at = now() where business_id = ?",
                 upi, id, cod, whatsapp, businessId);
+    }
+
+    public Delivery delivery(UUID businessId) {
+        List<Delivery> rows = jdbc.query("select delivery_fee_paise, free_delivery_above_paise from site_extras where business_id = ?",
+                (rs, i) -> new Delivery((Long) rs.getObject("delivery_fee_paise"), (Long) rs.getObject("free_delivery_above_paise")), businessId);
+        return rows.isEmpty() ? Delivery.NONE : rows.get(0);
+    }
+
+    /** Saves the delivery charge. Null or 0 means no charge; a negative amount is refused. */
+    public void saveDelivery(UUID businessId, Long feePaise, Long freeAbovePaise) {
+        if ((feePaise != null && feePaise < 0) || (freeAbovePaise != null && freeAbovePaise < 0)) {
+            throw new IllegalArgumentException("Amounts can't be negative.");
+        }
+        Long fee = feePaise == null || feePaise == 0 ? null : feePaise;
+        Long above = fee == null || freeAbovePaise == null || freeAbovePaise == 0 ? null : freeAbovePaise;
+        jdbc.update("insert into site_extras (business_id) values (?) on conflict do nothing", businessId);
+        jdbc.update("update site_extras set delivery_fee_paise = ?, free_delivery_above_paise = ?, updated_at = now() where business_id = ?",
+                fee, above, businessId);
     }
 
     /** Payment choices the agent gathered: a list of methods ("upi", "cod", "whatsapp") and a UPI ID. */

@@ -288,6 +288,8 @@ public class AgentService {
             ObjectNode copy = input.deepCopy();
             copy.remove("paymentMethods"); // saved separately, after the profile (see below)
             copy.remove("upiId");
+            copy.remove("deliveryFee");
+            copy.remove("freeDeliveryAbove");
             copy.put("source", "WHATSAPP".equals(session.getSource()) ? Business.Source.WHATSAPP.name()
                     : "INSTAGRAM".equals(session.getSource()) ? Business.Source.INSTAGRAM.name() : Business.Source.DESCRIPTION.name());
             if ("UPDATE".equals(session.getSource())) {
@@ -333,6 +335,16 @@ public class AgentService {
                 payments.saveFromAgent(saved.id(), methods, input.path("upiId").asText(null));
             } catch (IllegalArgumentException e) {
                 payments.saveFromAgent(saved.id(), methods, null); // an unreadable UPI ID: keep the other methods
+            }
+        }
+        // A flat delivery charge, if the owner stated one; left as it is when the agent doesn't mention it.
+        if (input.has("deliveryFee") && input.path("deliveryFee").isNumber()) {
+            try {
+                long fee = Math.round(input.path("deliveryFee").asDouble() * 100);
+                Long above = input.path("freeDeliveryAbove").isNumber() ? Math.round(input.path("freeDeliveryAbove").asDouble() * 100) : null;
+                payments.saveDelivery(saved.id(), fee, above);
+            } catch (IllegalArgumentException e) {
+                log.warn("Ignored an invalid delivery charge for {}", saved.id());
             }
         }
         owners.claimIfSignedIn(saved.id()); // a new site belongs to the signed-in owner, if any

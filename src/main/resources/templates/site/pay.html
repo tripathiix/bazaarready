@@ -15,9 +15,10 @@
             <table>
                 <tbody>
                 <tr th:each="line : ${orderLines}">
-                    <td><span th:text="${line.name()}">Item</span> × <span th:text="${line.quantity()}">1</span><span class="unit" th:if="${lineUnits != null and lineUnits[line.productId()] != null}" th:text="${' ' + lineUnits[line.productId()]}"> per kg</span></td>
+                    <td><span th:text="${line.name()}">Item</span><span th:if="${lineUnits != null and lineUnits[line.productId()] != null}" th:text="${' (' + lineUnits[line.productId()] + ')'}"> (per kg)</span> × <span th:text="${line.quantity()}">1</span></td>
                     <td class="num" th:text="${money.minor(line.lineTotalPaise())}">0</td>
                 </tr>
+                <tr th:if="${order.getDeliveryPaise() > 0}"><td th:text="${L.of('delivery')}">Delivery</td><td class="num" th:text="${money.minor(order.getDeliveryPaise())}">0</td></tr>
                 </tbody>
             </table>
             <div class="total"><span th:text="${L.of('total')}">Total</span><span th:text="${money.minor(order.getTotalPaise())}">0</span></div>

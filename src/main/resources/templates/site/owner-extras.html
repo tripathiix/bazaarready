@@ -150,6 +150,12 @@
         <label class="switch-row"><input type="checkbox" name="cod" value="true" th:checked="${pay.cod()}"> Cash on delivery</label>
         <label class="switch-row"><input type="checkbox" name="whatsapp" value="true" th:checked="${pay.whatsapp()}"> Order on WhatsApp (the order is sent to your WhatsApp; agree payment there)</label>
         <p class="ox-note" th:if="${shop.whatsappNumber() == null}" style="margin:0">Add a WhatsApp number to your site to use this.</p>
+        <div><label for="delivery-fee">Delivery charge per order (<span th:text="${shop.currency()}">₹</span>, optional)</label>
+            <input id="delivery-fee" name="deliveryFee" inputmode="decimal" maxlength="9" placeholder="40" th:value="${delivery.charged() ? #numbers.formatDecimal(delivery.feePaise() / 100.0, 1, 0) : ''}"></div>
+        <div><label for="free-above">Free delivery on orders of at least (optional)</label>
+            <input id="free-above" name="freeAbove" inputmode="decimal" maxlength="9" placeholder="800" th:value="${delivery.freeAbovePaise() != null ? #numbers.formatDecimal(delivery.freeAbovePaise() / 100.0, 1, 0) : ''}"></div>
+        <p class="ox-note" style="margin:0">Added to every order and shown in the cart. Leave it empty if delivery is free or you agree it with each customer.</p>
+        <p class="demo" th:if="${param.payments != null and param.payments[0] == 'baddelivery'}">Please enter the delivery amounts as numbers, like 40 and 800.</p>
         <button class="btn">Save</button>
     </form>
 </section>

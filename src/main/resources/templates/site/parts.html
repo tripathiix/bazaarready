@@ -126,6 +126,7 @@
         .qty button { font: inherit; font-weight: 800; width: 2rem; height: 2rem; border-radius: 50%; border: 2px solid var(--line); background: var(--surface); cursor: pointer; }
         .linkish { font: inherit; background: none; border: 0; color: var(--bad); cursor: pointer; text-decoration: underline; padding: 0; }
         .total { display: flex; justify-content: space-between; font-size: 1.3rem; font-weight: 800; padding: 1rem 0.4rem 0; }
+        .total.delivery-line { font-size: 1rem; font-weight: 600; padding-top: 0.6rem; }
         .demo { background: #fff1d6; color: #5c3a00; border: 2px dashed #c98a00; border-radius: 12px; padding: 0.8rem 1rem; font-weight: 600; }
         .done { text-align: center; max-width: 36rem; margin: 0 auto; }
         .tick { width: 4.5rem; height: 4.5rem; border-radius: 50%; background: var(--wa); color: #ffffff; display: grid; place-items: center; font-size: 2.4rem; margin: 0 auto 1rem; animation: pop 0.4s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
@@ -703,7 +704,7 @@
         <p th:if="${p.schedule()}" th:text="${p.schedule()}">Schedule</p>
         <span class="chip" th:if="${p.note()}" th:text="${p.note()}">Note</span>
         <div class="price">
-            <span class="unit" th:if="${p.priceNote() != null and p.priceRupees() != null}" th:text="${p.priceNote()}">from</span>
+            <span class="unit" th:if="${p.priceNote() != null and p.priceRupees() != null and !p.priceNote().equalsIgnoreCase(p.unit() ?: '')}" th:text="${p.priceNote()}">from</span>
             <span class="amount" th:if="${p.priceRupees() != null}" th:text="${money.format(p.priceRupees())}">0</span>
             <span class="unit" th:if="${p.priceRupees() == null}" th:text="${p.priceNote() ?: L.of('price_on_request')}">On request</span>
             <span class="unit" th:if="${p.unit()}" th:text="${p.unit()}">per unit</span>
@@ -1294,7 +1295,12 @@
             var symbol = cartEl.dataset.currency;
             var rows = cartEl.querySelector('tbody');
             var form = document.querySelector('[data-checkout]');
-            var money = function (value) { return symbol + (Math.round(value * 100) % 100 === 0 ? Math.round(value) : value.toFixed(2)); };
+            var money = function (value) {
+                var whole = Math.round(value * 100) % 100 === 0;
+                var rupees = symbol === '₹' || /^(rs|inr)$/i.test(symbol || '');
+                return symbol + Number(whole ? Math.round(value) : value).toLocaleString(rupees ? 'en-IN' : 'en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
+            };
+            var fee = Number(cartEl.dataset.deliveryFee || 0), freeAbove = Number(cartEl.dataset.freeAbove || 0);
             var draw = function () {
                 var cart = read();
                 var total = 0;
@@ -1349,6 +1355,13 @@
                 var any = rows.children.length > 0;
                 cartEl.querySelector('[data-filled]').hidden = !any;
                 cartEl.querySelector('[data-empty]').hidden = any;
+                var deliveryRow = cartEl.querySelector('[data-delivery-row]');
+                if (deliveryRow) {
+                    var charge = fee > 0 && !(freeAbove > 0 && total >= freeAbove) ? fee : 0;
+                    deliveryRow.hidden = !any || fee <= 0;
+                    deliveryRow.querySelector('[data-delivery]').textContent = charge > 0 ? money(charge) : cartEl.dataset.freeLabel;
+                    total += charge;
+                }
                 cartEl.querySelector('[data-total]').textContent = money(total);
                 if (form) form.hidden = !any;
             };

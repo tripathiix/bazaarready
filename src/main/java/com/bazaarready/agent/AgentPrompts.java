@@ -173,6 +173,8 @@ final class AgentPrompts {
                     "deliveryNotes": { "type": "string", "description": "Delivery areas and charges, or how booking and payment work. Up to 500 characters." },
                     "paymentMethods": { "type": "array", "items": { "type": "string", "enum": ["upi", "cod", "whatsapp"] }, "description": "How customers pay: upi (straight to the owner's UPI ID), cod (cash on delivery), whatsapp (order sent to the owner's WhatsApp)." },
                     "upiId": { "type": "string", "description": "The owner's UPI ID, like name@okaxis, when they take UPI." },
+                    "deliveryFee": { "type": "number", "description": "A flat delivery charge per order in the site's currency, only if the owner stated one (40 for Rs 40). 0 when delivery is free. Leave out when the charge varies or is agreed per order." },
+                    "freeDeliveryAbove": { "type": "number", "description": "Order value from which delivery is free, if the owner said so (800 for 'free above Rs 800')." },
                     "noticeDays": { "type": "integer", "description": "Days of notice needed, if stated." },
                     "hours": { "type": "string", "description": "Opening hours or timings, if stated. Up to 200 characters." },
                     "location": { "type": "string", "description": "Area or address, if stated. Up to 200 characters." },

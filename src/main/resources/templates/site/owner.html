@@ -81,9 +81,10 @@
             <table>
                 <tbody>
                 <tr th:each="line : ${lines.get(o.getId())}">
-                    <td><span th:text="${line.name()}">Item</span> × <span th:text="${line.quantity()}">1</span></td>
+                    <td><span th:text="${line.name()}">Item</span><span th:if="${lineUnits != null and lineUnits[line.productId()] != null}" th:text="${' (' + lineUnits[line.productId()] + ')'}"> (per kg)</span> × <span th:text="${line.quantity()}">1</span></td>
                     <td class="num" th:if="${line.unitPricePaise() > 0}" th:text="${money.minor(line.lineTotalPaise())}">0</td>
                 </tr>
+                <tr th:if="${o.getDeliveryPaise() > 0}"><td>Delivery</td><td class="num" th:text="${money.minor(o.getDeliveryPaise())}">0</td></tr>
                 </tbody>
             </table>
             <div class="total" th:if="${o.getTotalPaise() > 0}"><span>Total</span><span th:text="${money.minor(o.getTotalPaise())}">0</span></div>
