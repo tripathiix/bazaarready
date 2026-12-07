@@ -21,7 +21,7 @@
             <p th:if="${item.schedule()}" th:text="${item.schedule()}">Schedule</p>
             <p th:if="${item.note()}"><span class="chip" th:text="${item.note()}">Note</span></p>
             <div class="price" style="margin:1rem 0">
-                <span class="unit" th:if="${item.priceNote() != null and item.priceRupees() != null}" th:text="${item.priceNote()}">from</span>
+                <span class="unit" th:if="${item.priceNote() != null and item.priceRupees() != null and !item.priceNote().equalsIgnoreCase(item.unit() ?: '')}" th:text="${item.priceNote()}">from</span>
                 <span class="amount" style="font-size:2.2rem" th:if="${item.priceRupees() != null}" th:text="${money.format(item.priceRupees())}">0</span>
                 <span class="unit" th:if="${item.priceRupees() == null}" th:text="${item.priceNote() ?: L.of('price_on_request')}">On request</span>
                 <span class="unit" th:if="${item.unit()}" th:text="${item.unit()}">per unit</span>

@@ -57,6 +57,10 @@ public class ShopOrder {
     @Column(name = "total_paise", nullable = false)
     private long totalPaise;
 
+    /** The delivery charge included in the total; 0 when delivery is free or not charged. */
+    @Column(name = "delivery_paise", nullable = false)
+    private long deliveryPaise;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private Status status;
@@ -120,6 +124,15 @@ public class ShopOrder {
     public String getBookingTime() { return bookingTime; }
     public String getItems() { return items; }
     public long getTotalPaise() { return totalPaise; }
+    public long getDeliveryPaise() { return deliveryPaise; }
+
+    /** Adds the delivery charge to the order (called once, when it is placed). */
+    public void addDelivery(long paise) {
+        if (paise > 0) {
+            this.deliveryPaise = paise;
+            this.totalPaise += paise;
+        }
+    }
     public Status getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public String getPaymentMethod() { return paymentMethod; }

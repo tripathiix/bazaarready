@@ -70,6 +70,7 @@ public class OwnerExtrasController {
         ExtrasService.Extras ex = extras.get(shop.id());
         model.addAttribute("ex", ex);
         model.addAttribute("pay", payments.get(shop.id()));
+        model.addAttribute("delivery", payments.delivery(shop.id()));
         String currency = shop.currency() == null ? "" : shop.currency().trim();
         model.addAttribute("payRupees", currency.equals("₹") || currency.equalsIgnoreCase("INR") || currency.equalsIgnoreCase("Rs"));
         try {
@@ -173,14 +174,32 @@ public class OwnerExtrasController {
     @PostMapping("/owner/{ownerKey}/payments")
     String payments(@PathVariable UUID ownerKey, @RequestParam(defaultValue = "false") boolean upi,
                     @RequestParam(defaultValue = "") String upiId, @RequestParam(defaultValue = "false") boolean cod,
-                    @RequestParam(defaultValue = "false") boolean whatsapp) {
+                    @RequestParam(defaultValue = "false") boolean whatsapp,
+                    @RequestParam(defaultValue = "") String deliveryFee, @RequestParam(defaultValue = "") String freeAbove) {
         ProfileResponse shop = owners.open(ownerKey);
         try {
             payments.save(shop.id(), upi, upiId, cod, whatsapp);
         } catch (IllegalArgumentException e) {
             return "redirect:/owner/" + ownerKey + "?payments=badupi#payments";
         }
+        try {
+            payments.saveDelivery(shop.id(), toPaise(deliveryFee), toPaise(freeAbove));
+        } catch (IllegalArgumentException e) {
+            return "redirect:/owner/" + ownerKey + "?payments=baddelivery#payments";
+        }
         return "redirect:/owner/" + ownerKey + "?payments=saved#payments";
+    }
+
+    /** "40", "₹40", "1,200" or "" (none) as paise. Anything else is refused. */
+    private static Long toPaise(String text) {
+        String t = text == null ? "" : text.replaceAll("[\\s,₹]", "").replaceFirst("(?i)^(rs\\.?|inr)", "");
+        if (t.isEmpty()) {
+            return null;
+        }
+        if (!t.matches("\\d{1,7}(\\.\\d{1,2})?")) {
+            throw new IllegalArgumentException("not a number");
+        }
+        return new java.math.BigDecimal(t).movePointRight(2).longValueExact();
     }
 
     /** The owner has seen a UPI payment arrive in their bank app. */

@@ -25,9 +25,10 @@
                 <table>
                     <tbody>
                     <tr th:each="line : ${orderLines}">
-                        <td><span th:text="${line.name()}">Item</span><span th:if="${doneKind == 'order'}"> × <span th:text="${line.quantity()}">1</span><span class="unit" th:if="${lineUnits != null and lineUnits[line.productId()] != null}" th:text="${' ' + lineUnits[line.productId()]}"> per kg</span></span></td>
+                        <td><span th:text="${line.name()}">Item</span><span th:if="${lineUnits != null and lineUnits[line.productId()] != null}" th:text="${' (' + lineUnits[line.productId()] + ')'}"> (per kg)</span><span th:if="${doneKind == 'order'}"> × <span th:text="${line.quantity()}">1</span></span></td>
                         <td class="num" th:if="${line.unitPricePaise() > 0}" th:text="${money.minor(line.lineTotalPaise())}">0</td>
                     </tr>
+                    <tr th:if="${order.getDeliveryPaise() > 0}"><td th:text="${L.of('delivery')}">Delivery</td><td class="num" th:text="${money.minor(order.getDeliveryPaise())}">0</td></tr>
                     <tr th:if="${order.getBookingDate() != null}">
                         <td th:text="${L.of('date')}">Date</td>
                         <td class="num"><span th:text="${order.getBookingDate()}">2026-01-01</span> <span th:if="${order.getBookingTime()}" th:text="${order.getBookingTime()}">10:00</span></td>

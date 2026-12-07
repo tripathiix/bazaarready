@@ -5,7 +5,7 @@
 <header th:replace="~{site/parts :: nav}"></header>
 
 <main class="wrap">
-    <section aria-labelledby="title" data-cart th:attr="data-currency=${shop.currency()},data-remove=${L.of('remove')},data-bargained=${L.of('bargained')}">
+    <section aria-labelledby="title" data-cart th:attr="data-currency=${shop.currency()},data-remove=${L.of('remove')},data-bargained=${L.of('bargained')},data-delivery-fee=${deliveryFee},data-free-above=${freeDeliveryAbove},data-free-label=${L.of('delivery_free')}">
         <h1 id="title" style="color:var(--brand)" th:text="${L.of('cart_title')}">Your cart</h1>
 
         <div data-empty hidden style="margin-top:1.5rem">
@@ -25,7 +25,9 @@
                 </thead>
                 <tbody></tbody>
             </table>
+            <div class="total delivery-line" data-delivery-row hidden><span th:text="${L.of('delivery')}">Delivery</span><span data-delivery>0</span></div>
             <div class="total"><span th:text="${L.of('total')}">Total</span><span data-total>0</span></div>
+            <p class="note" th:if="${deliveryFreeNote != null}" th:text="${L.of('delivery_free_above', 'amount', deliveryFreeNote)}">Free delivery on orders of ₹800 or more.</p>
             <p style="margin:1rem 0 0"><a th:href="${base + '/catalogue'}" th:text="${L.of('continue_shopping')}">Keep shopping</a></p>
         </div>
     </section>

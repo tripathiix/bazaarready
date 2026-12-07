@@ -256,7 +256,18 @@ class SiteController {
     String cart(@PathVariable String slug, Model model) {
         ProfileResponse shop = common(slug, model, "cart");
         model.addAttribute("productsJson", productsJson(shop));
+        addDelivery(model, shop);
         return "site/cart";
+    }
+
+    /** The delivery charge for the cart page, which shows it and adds it to the total as the cart changes. */
+    private void addDelivery(Model model, ProfileResponse shop) {
+        var delivery = payments.delivery(shop.id());
+        model.addAttribute("deliveryFee", delivery.charged() ? delivery.feePaise() / 100.0 : 0);
+        model.addAttribute("freeDeliveryAbove", delivery.charged() && delivery.freeAbovePaise() != null ? delivery.freeAbovePaise() / 100.0 : 0);
+        if (delivery.charged() && delivery.freeAbovePaise() != null) {
+            model.addAttribute("deliveryFreeNote", new Money(shop.currency()).minor(delivery.freeAbovePaise()));
+        }
     }
 
     /** Someone opening the checkout address directly is sent to the cart instead of an error page. */
@@ -293,6 +304,7 @@ class SiteController {
         if (!errors.isEmpty()) {
             common(slug, model, "cart");
             model.addAttribute("productsJson", productsJson(shop));
+            addDelivery(model, shop);
             model.addAttribute("error", true);
             model.addAttribute("errors", errors);
             model.addAttribute("keptCart", cart.length() > 4000 ? "{}" : cart);
@@ -313,7 +325,8 @@ class SiteController {
         }
         try {
             order = orders.placeOrder(shop, parseCart(cart), haggle.redeem(shop, parseDeals(deals)),
-                    new Customer(clip(name, 80), clip(phone, 20), clip(address, 300), orderNote), wanted);
+                    new Customer(clip(name, 80), clip(phone, 20), clip(address, 300), orderNote), wanted,
+                    payments.delivery(shop.id())::chargeFor);
         } catch (IllegalArgumentException e) {
             return "redirect:/s/" + slug + "/cart";
         }
@@ -380,11 +393,19 @@ class SiteController {
         SiteLabels labels = labelService.labelsFor(language);
         Money money = new Money(shop.currency());
         StringBuilder text = new StringBuilder(labels.of("wa_order_intro", "name", shop.name()).replace("{number}", order.getNumber()));
+        Map<UUID, String> units = new HashMap<>();
+        shop.products().forEach(p -> { if (p.unit() != null && !p.unit().isBlank()) units.put(p.id(), p.unit()); });
         for (var line : orders.linesOf(order)) {
             text.append("\n- ").append(line.quantity()).append(" × ").append(line.name());
+            if (line.productId() != null && units.containsKey(line.productId())) {
+                text.append(" (").append(units.get(line.productId())).append(")");
+            }
             if (line.unitPricePaise() > 0) {
                 text.append(": ").append(money.minor(line.lineTotalPaise()));
             }
+        }
+        if (order.getDeliveryPaise() > 0) {
+            text.append("\n").append(labels.of("delivery")).append(": ").append(money.minor(order.getDeliveryPaise()));
         }
         if (order.getTotalPaise() > 0) {
             text.append("\n").append(labels.of("wa_order_total")).append(": ").append(money.minor(order.getTotalPaise()));
@@ -515,6 +536,9 @@ class SiteController {
         all.forEach(order -> lines.put(order.getId(), orders.linesOf(order)));
         model.addAttribute("orders", all);
         model.addAttribute("lines", lines);
+        Map<UUID, String> units = new HashMap<>();
+        shop.products().forEach(p -> { if (p.unit() != null && !p.unit().isBlank()) units.put(p.id(), p.unit()); });
+        model.addAttribute("lineUnits", units);
         Map<UUID, String> placed = new HashMap<>();
         all.forEach(order -> placed.put(order.getId(), PLACED_AT.format(order.getCreatedAt())));
         model.addAttribute("placed", placed);

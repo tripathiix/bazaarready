@@ -45,6 +45,9 @@ public final class SiteLabels {
         put("item", "Item");
         put("remove", "Remove");
         put("total", "Total");
+        put("delivery", "Delivery");
+        put("delivery_free", "Free");
+        put("delivery_free_above", "Free delivery on orders of {amount} or more.");
         put("continue_shopping", "Keep shopping");
         put("your_details", "Your details");
         put("name", "Your name");
