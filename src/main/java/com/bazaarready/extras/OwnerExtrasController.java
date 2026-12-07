@@ -47,10 +47,13 @@ public class OwnerExtrasController {
     private final PaymentService payments;
     private final com.bazaarready.orders.OrderService orders;
     private final DomainNudge domainNudge;
+    private final com.bazaarready.profile.ProfileService profiles;
 
     OwnerExtrasController(OwnerAccess owners, ExtrasService extras, ChatService chat, FocusGroupService focus,
                           ClaudeClient claude, ObjectMapper json, PaymentService payments,
-                          com.bazaarready.orders.OrderService orders, DomainNudge domainNudge) {
+                          com.bazaarready.orders.OrderService orders, DomainNudge domainNudge,
+                          com.bazaarready.profile.ProfileService profiles) {
+        this.profiles = profiles;
         this.domainNudge = domainNudge;
         this.payments = payments;
         this.orders = orders;
@@ -140,6 +143,19 @@ public class OwnerExtrasController {
             log.warn("Shutter voice note not understood: {}", e.getMessage());
             return "redirect:/owner/" + ownerKey + "?shutter=unclear#shutter";
         }
+    }
+
+    // ---- Design: pick another layout or colour, keeping all content ----
+
+    @PostMapping("/owner/{ownerKey}/design")
+    String design(@PathVariable UUID ownerKey, @RequestParam String layout, @RequestParam String theme) {
+        ProfileResponse shop = owners.open(ownerKey);
+        try {
+            profiles.setDesign(shop.id(), layout, theme);
+        } catch (IllegalArgumentException e) {
+            return "redirect:/owner/" + ownerKey + "?design=bad#change";
+        }
+        return "redirect:/owner/" + ownerKey + "?design=saved#change";
     }
 
     // ---- Haggle mode ----

@@ -106,6 +106,43 @@
         <h2 id="change-title">Change my website</h2>
         <p style="color:var(--muted)">Say what you'd like changed or added, in your own words. For example: "add mango cake for ₹900", "pineapple cake is sold out", "add a Diwali offer: 10% off above ₹1,000", "make it look darker". The agent updates your site and tells you what it changed.</p>
         <a class="btn" th:href="${'/?change=' + ownerKey}">Change my website</a>
+
+        <h3 style="margin-top:1.6rem">Change the design</h3>
+        <p style="color:var(--muted)">Don't like how it looks? Pick another layout or colour. Your products, prices, photos and text stay exactly as they are, and you can switch back any time. <a href="/templates" target="_blank" rel="noopener">See every design</a>.</p>
+        <p class="chip ox-ok" th:if="${param.design != null and param.design[0] == 'saved'}" role="status">Design changed. <a th:href="${shop.shopPath()}" target="_blank" rel="noopener">See your site</a>.</p>
+        <form method="post" th:action="${'/owner/' + ownerKey + '/design'}" style="display:flex;flex-wrap:wrap;gap:0.8rem;align-items:end">
+            <label>Layout
+                <select name="layout">
+                    <option value="classic" th:selected="${shop.layout() == 'classic'}">Classic</option>
+                    <option value="split" th:selected="${shop.layout() == 'split'}">Split</option>
+                    <option value="boutique" th:selected="${shop.layout() == 'boutique'}">Boutique</option>
+                    <option value="magazine" th:selected="${shop.layout() == 'magazine'}">Magazine</option>
+                    <option value="bento" th:selected="${shop.layout() == 'bento'}">Bento</option>
+                    <option value="noir" th:selected="${shop.layout() == 'noir'}">Noir</option>
+                    <option value="mart" th:selected="${shop.layout() == 'mart'}">Mart</option>
+                    <option value="globe" th:selected="${shop.layout() == 'globe'}">Globe</option>
+                    <option value="poppy" th:selected="${shop.layout() == 'poppy'}">Poppy</option>
+                    <option value="gradient" th:selected="${shop.layout() == 'gradient'}">Gradient</option>
+                    <option value="neon" th:selected="${shop.layout() == 'neon'}">Neon</option>
+                    <option value="stay" th:selected="${shop.layout() == 'stay'}">Stay (hotels)</option>
+                    <option value="menu" th:selected="${shop.layout() == 'menu'}">Menu (restaurants)</option>
+                    <option value="celebrate" th:selected="${shop.layout() == 'celebrate'}">Celebrate (events)</option>
+                    <option value="listing" th:selected="${shop.layout() == 'listing'}">Listing (rentals)</option>
+                    <option value="clinic" th:selected="${shop.layout() == 'clinic'}">Clinic</option>
+                </select>
+            </label>
+            <label>Colour
+                <select name="theme">
+                    <option value="marigold" th:selected="${shop.theme() == 'marigold'}">Marigold</option>
+                    <option value="indigo" th:selected="${shop.theme() == 'indigo'}">Indigo</option>
+                    <option value="forest" th:selected="${shop.theme() == 'forest'}">Forest</option>
+                    <option value="rose" th:selected="${shop.theme() == 'rose'}">Rose</option>
+                    <option value="ocean" th:selected="${shop.theme() == 'ocean'}">Ocean</option>
+                    <option value="slate" th:selected="${shop.theme() == 'slate'}">Slate</option>
+                </select>
+            </label>
+            <button class="btn">Apply design</button>
+        </form>
     </section>
 
     <section aria-labelledby="collabs-title" id="collabs">

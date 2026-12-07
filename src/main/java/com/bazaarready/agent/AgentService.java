@@ -40,7 +40,8 @@ public class AgentService {
 
     /** Hard limit on Claude calls per session, so a confused run cannot loop forever. */
     private static final int MAX_MODEL_CALLS = 14;
-    private static final int MAX_TOKENS = 2000;
+    /** Room for Claude's thinking plus a whole site (products, sections, FAQs) in one save. */
+    private static final int MAX_TOKENS = 8000;
 
     private final ClaudeClient claude;
     private final ProfileService profiles;
@@ -212,6 +213,15 @@ public class AgentService {
                 messages.addObject().put("role", "assistant").set("content", content);
 
                 JsonNode toolUse = firstToolUse(content);
+                if (toolUse != null && "max_tokens".equals(response.path("stop_reason").asText())) {
+                    // The reply was cut off mid-way, so the tool input is incomplete. Saving it would drop
+                    // whatever came after the cut. Ask again instead.
+                    addToolResult(messages, toolUse.path("id").asText(), "Your reply was cut off before it finished, "
+                            + "so nothing was saved. Send it again, complete, with shorter descriptions.", true);
+                    logAction(session, toolUse.path("name").asText(), "The reply was too long; trying again, shorter",
+                            AgentAction.Status.FAILED, null);
+                    continue;
+                }
                 if (toolUse == null) {
                     session.finish(AgentSession.Status.DONE, textOf(content));
                     break;
