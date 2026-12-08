@@ -394,7 +394,7 @@ class SiteController {
         Money money = new Money(shop.currency());
         StringBuilder text = new StringBuilder(labels.of("wa_order_intro", "name", shop.name()).replace("{number}", order.getNumber()));
         Map<UUID, String> units = new HashMap<>();
-        shop.products().forEach(p -> { if (p.unit() != null && !p.unit().isBlank()) units.put(p.id(), p.unit()); });
+        shop.products().forEach(p -> { if (meaningfulUnit(p.unit())) units.put(p.id(), p.unit()); });
         for (var line : orders.linesOf(order)) {
             text.append("\n- ").append(line.quantity()).append(" × ").append(line.name());
             if (line.productId() != null && units.containsKey(line.productId())) {
@@ -537,10 +537,11 @@ class SiteController {
         model.addAttribute("orders", all);
         model.addAttribute("lines", lines);
         Map<UUID, String> units = new HashMap<>();
-        shop.products().forEach(p -> { if (p.unit() != null && !p.unit().isBlank()) units.put(p.id(), p.unit()); });
+        shop.products().forEach(p -> { if (meaningfulUnit(p.unit())) units.put(p.id(), p.unit()); });
         model.addAttribute("lineUnits", units);
+        java.time.ZoneId zone = shopZone(shop);
         Map<UUID, String> placed = new HashMap<>();
-        all.forEach(order -> placed.put(order.getId(), PLACED_AT.format(order.getCreatedAt())));
+        all.forEach(order -> placed.put(order.getId(), PLACED_AT.withZone(zone).format(order.getCreatedAt())));
         model.addAttribute("placed", placed);
         model.addAttribute("enquiries", orders.enquiriesFor(shop.id()));
         model.addAttribute("ownerKey", ownerKey);
@@ -819,13 +820,32 @@ class SiteController {
         model.addAttribute("credits", credits.values());
     }
 
+    /** "each", "per item" and the like add nothing after a product name, so they are left out of order lines. */
+    static boolean meaningfulUnit(String unit) {
+        if (unit == null || unit.isBlank()) {
+            return false;
+        }
+        String u = unit.trim().toLowerCase(java.util.Locale.ROOT).replaceFirst("^(per|a|one|1)\\s+", "");
+        return !java.util.Set.of("each", "item", "piece", "pc", "pcs", "unit", "nos", "no").contains(u);
+    }
+
+    /** The shop's own time zone (set on its owner page), so order times read as the owner's clock. */
+    private java.time.ZoneId shopZone(ProfileResponse shop) {
+        try {
+            String tz = extras.get(shop.id()).timeZone();
+            return tz == null || tz.isBlank() ? java.time.ZoneId.of("Asia/Kolkata") : java.time.ZoneId.of(tz);
+        } catch (RuntimeException e) {
+            return java.time.ZoneId.of("Asia/Kolkata");
+        }
+    }
+
     private void addOrder(Model model, ProfileResponse shop, ShopOrder order) {
         model.addAttribute("order", order);
         model.addAttribute("orderLines", orders.linesOf(order));
         // The unit of each item (per quintal, per kg), so "× 2" is never ambiguous.
         java.util.Map<UUID, String> units = new java.util.HashMap<>();
         for (ProductResponse product : shop.products()) {
-            if (product.unit() != null && !product.unit().isBlank()) {
+            if (meaningfulUnit(product.unit())) {
                 units.put(product.id(), product.unit());
             }
         }

@@ -756,7 +756,7 @@
     </div>
 
     <dialog class="haggle" th:if="${haggleOn}" data-haggle-dialog aria-labelledby="hg-title"
-            th:attr="data-currency=${shop.currency()},data-thinking=${L.of('thinking')},data-retry=${L.of('try_again')},data-hear=${L.of('hear_reply')},data-ok=${L.of('haggle_ok')}">
+            th:attr="data-currency=${shop.currency()},data-thinking=${L.of('thinking')},data-retry=${L.of('try_again')},data-hear=${L.of('hear_reply')},data-ok=${L.of('haggle_ok')},data-last=${L.of('haggle_last')}">
         <div class="hg-head">
             <h2 id="hg-title" th:text="${L.of('haggle_title')}">Let's bargain</h2>
             <p><strong data-product>Item</strong> · <span th:text="${L.of('haggle_hint')}">Hint</span></p>
@@ -1145,6 +1145,7 @@
                     var shopSaid = shopBubble(res.reply);
                     showOffer(res);
                     if (res.acceptToken) okButton(shopSaid, res);
+                    if (res.last && !res.dealId) { form.hidden = true; bubble(dlg.dataset.last, false); }
                 }).catch(function () { wait.remove(); bubble(dlg.dataset.retry, false); })
                   .then(function () { state.busy = false; });
             });
@@ -1345,7 +1346,7 @@
                     if (!quantity) return;
                     total += product.price * quantity;
                     var row = rows.insertRow();
-                    row.insertCell().textContent = product.name + (product.unit ? ' (' + product.unit + ')' : '');
+                    row.insertCell().textContent = product.name + (product.unit && ['each','per item','item','piece','per piece','pc','pcs','unit','per unit'].indexOf(String(product.unit).trim().toLowerCase()) < 0 ? ' (' + product.unit + ')' : '');
                     var qty = row.insertCell();
                     qty.innerHTML = '<span class="qty"><button type="button" data-step="-1" aria-label="-">−</button><span></span><button type="button" data-step="1" aria-label="+">+</button></span>';
                     qty.querySelector('span span').textContent = quantity;

@@ -85,7 +85,10 @@ final class AgentPrompts {
               * addressName: the name written in English letters, used for the web address.
               * heroImageQuery, and imageQuery on each offering: one to three plain English words naming the \
             object itself, most important noun last, for a stock photo search ("chocolate cake", "computer \
-            mouse", "headphones", "mouse pad", "office chair"). No colours, moods, styles or brand names.
+            mouse", "headphones", "mouse pad", "office chair"). No colours, moods, styles or brand names. \
+            Add the material or kind when a bare name could mean something else: "leather crossbody bag", not \
+            "sling bag"; "canvas tote bag", not "tote bag"; "fresh potatoes", not "potato". For heroImageQuery \
+            name a scene of the business, such as "handbags shop display" or "vegetable market stall".
               * currency: the symbol for the owner's prices (₹, $, €, £ and so on), taken from what \
             they wrote or the country they mention. If prices are given and the currency is unclear, ask.
               * whatsappNumber: digits with the country code when the owner is outside India.

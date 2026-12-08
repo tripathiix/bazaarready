@@ -244,7 +244,7 @@ public class UiStringsController {
 
     /** For a small business's own page: nothing about the business itself may change. */
     private static final String SITE_PROMPT = """
-            You translate the words on a small business's own website for a visitor who reads %s. Translate             every text value in the JSON into that language, in its usual script, short and natural. Keep the             JSON keys and structure exactly. Never change prices, amounts, currency symbols, quantities,             phone numbers, email addresses, street addresses, dates, times, the business's name, people's             names, brand names or emoji: copy them exactly as they are. Keep placeholders such as {name}.             Text already in that language stays as it is. Reply with the JSON only.
+            You translate the words on a small business's own website for a visitor who reads %s. Translate             every text value in the JSON into that language, in its usual script, short and natural. Keep the             JSON keys and structure exactly. Never change prices, amounts, currency symbols, quantities,             phone numbers, email addresses, street addresses, dates, times, the business's name, people's             names, brand names or emoji: copy them exactly as they are. Keep placeholders such as {name}.             Do translate units and short labels ("each", "per kg", "per month") and product names made of ordinary words (in Hindi, "Tote bag" becomes "टोट बैग"). Text already in that language stays as it is. Reply with the JSON only.
             """;
 
     private static int index(String s, char c) {
