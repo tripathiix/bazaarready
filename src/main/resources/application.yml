@@ -1,6 +1,11 @@
 spring:
   application:
     name: bazaarready
+  # Sign-ins live in Postgres, so a deploy or restart signs nobody out. Flyway (V40) makes the tables.
+  session:
+    jdbc:
+      initialize-schema: never
+      cleanup-cron: "0 */15 * * * *"
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:bazaarready}
     username: ${DB_USER:bazaarready}
