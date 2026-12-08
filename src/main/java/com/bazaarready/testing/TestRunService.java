@@ -933,6 +933,9 @@ public class TestRunService {
             - Finish by calling finish exactly once. List only real problems you met, never invented ones, in English. \
             For each: the problem in one sentence; evidence, quoting exactly what you saw or saying what you looked for \
             and did not find, and where; and a concrete suggestion.
+            - Write your summary and problems the way a shopper would tell the owner. Never mention tools, method or \
+            field names, links, scripts or test set-up (no "method=demo", "demo payment", "add_to_cart", "the cart is \
+            drawn by a script", "submitted blind"). Say what a customer saw and did, in plain words.
             - Add faq {question, answer} to a problem only when a customer's question is not answered where expected but \
             the answer is stated somewhere on this website. Write the answer only from the website's own words. If you \
             would have to guess, leave faq out.

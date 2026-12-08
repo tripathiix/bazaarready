@@ -134,6 +134,7 @@ public final class SiteLabels {
         put("bargained", "bargained");
         put("go_to_cart", "Go to cart");
         put("haggle_ok", "OK, {price}");
+        put("haggle_last", "That is our last price. Tap the button to take it.");
         put("close", "Close");
         put("thinking", "Thinking…");
         put("try_again", "Sorry, that didn't go through. Please send it again.");

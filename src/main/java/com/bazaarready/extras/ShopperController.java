@@ -82,6 +82,9 @@ class ShopperController {
             }
         } else {
             List<HaggleService.Turn> history = request.history() == null ? List.of() : request.history();
+            if (HaggleService.round(history) > HaggleService.MAX_ROUNDS) {
+                return error("That was the shop's last price. Tap the button to take it, or try another item.");
+            }
             reply = haggle.haggle(shop, ex, product, request.quantity() == null ? 1 : request.quantity(),
                     history, request.message());
         }
@@ -91,6 +94,9 @@ class ShopperController {
         body.put("quantity", reply.quantity());
         if (reply.acceptToken() != null) {
             body.put("acceptToken", reply.acceptToken());
+        }
+        if (!accepting && HaggleService.round(request.history()) >= HaggleService.MAX_ROUNDS) {
+            body.put("last", true);
         }
         if (reply.dealId() != null) {
             body.put("dealId", reply.dealId().toString());

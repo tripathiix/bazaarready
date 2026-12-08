@@ -30,6 +30,14 @@ import java.util.UUID;
 @Service
 public class HaggleService {
 
+    /** Bargaining ends after this many customer offers: the shop's third answer is its last price. */
+    public static final int MAX_ROUNDS = 3;
+
+    /** Which round the customer's new message is: 1 for the first offer. */
+    public static int round(List<Turn> history) {
+        return 1 + (int) (history == null ? 0 : history.stream().filter(t -> !"shop".equals(t.from())).count());
+    }
+
     public record Turn(String from, String text) {
     }
 
@@ -110,6 +118,10 @@ public class HaggleService {
             context.append("shop".equals(t.from()) ? "You: " : "Customer: ").append(clip(t.text(), 300)).append('\n');
         }
         context.append("Customer: ").append(clip(message, 300)).append('\n');
+        if (round(history) >= MAX_ROUNDS) {
+            context.append("\n(This is the customer's last round. If you do not accept their price, give your final price "
+                    + "and say clearly that it is your last price.)\n");
+        }
         // The customer's own price, if their last message names one. The shop never goes below it.
         long lowestForQty = qty >= extras.haggleMinQty() ? floor : list;
         Long asked = customerPrice(message, list);
@@ -120,7 +132,14 @@ public class HaggleService {
                     .append(asked > list ? " and tell them that is the full price, so they pay less than they offered" : "")
                     .append(". Do not offer any other price.)\n");
         }
-        context.append("\n(").append(replyLanguage(message)).append(")\n");
+        // A message with no words ("220?") keeps the language of the customer's last message that had some.
+        String wordy = message;
+        for (int i = history.size() - 1; i >= 0 && !wordy.codePoints().anyMatch(Character::isLetter); i--) {
+            if (!"shop".equals(history.get(i).from()) && history.get(i).text() != null) {
+                wordy = history.get(i).text();
+            }
+        }
+        context.append("\n(").append(replyLanguage(wordy)).append(")\n");
 
         String raw = claude.createText(ClaudeClient.Feature.HAGGLE, ClaudeClient.FAST_MODEL, 1200, SYSTEM, context.toString());
         String text;

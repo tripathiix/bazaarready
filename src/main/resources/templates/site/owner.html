@@ -241,7 +241,7 @@
             </details>
             <p th:if="${!run.running() and run.findings().isEmpty()}">No problems found.</p>
         </th:block>
-        <script th:if="${run != null and run.running()}" th:attr="nonce=${cspNonce}">(function wait() { setTimeout(function () { var a = document.activeElement; var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); var unsent = [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.value && f.value !== f.defaultValue; }); if (typing || unsent) { wait(); } else { location.reload(); } }, 4000); })();</script>
+        <script th:if="${run != null and run.running()}" th:attr="nonce=${cspNonce}">(function wait() { setTimeout(function () { var a = document.activeElement; var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); var unsent = [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.dataset.edited && f.value; }); if (typing || unsent) { wait(); } else { location.reload(); } }, 4000); })();</script>
     </section>
 
     <section aria-labelledby="photos-title" id="photos">
@@ -366,8 +366,9 @@
     });
 })();
 </script>
-<script th:if="${checksRunning}" th:attr="nonce=${cspNonce}">(function wait() { setTimeout(function () { var a = document.activeElement; var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); var unsent = [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.value && f.value !== f.defaultValue; }); if (typing || unsent) { wait(); } else { location.reload(); } }, 4000); })();</script>
+<script th:if="${checksRunning}" th:attr="nonce=${cspNonce}">(function wait() { setTimeout(function () { var a = document.activeElement; var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); var unsent = [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.dataset.edited && f.value; }); if (typing || unsent) { wait(); } else { location.reload(); } }, 4000); })();</script>
 <script th:attr="nonce=${cspNonce}">
+document.addEventListener("input", function (event) { if (event.target && event.target.dataset) event.target.dataset.edited = "1"; });
 document.addEventListener("submit", function (event) {
     var button = event.submitter;
     if (button && button.dataset.confirm && !window.confirm(button.dataset.confirm)) event.preventDefault();
