@@ -14,8 +14,10 @@ class TestController {
 
     private final com.bazaarready.account.OwnerAccess profiles;
     private final TestRunService tests;
+    private final TechCheck techCheck;
 
-    TestController(com.bazaarready.account.OwnerAccess profiles, TestRunService tests) {
+    TestController(com.bazaarready.account.OwnerAccess profiles, TestRunService tests, TechCheck techCheck) {
+        this.techCheck = techCheck;
         this.profiles = profiles;
         this.tests = tests;
     }
@@ -26,6 +28,14 @@ class TestController {
         ProfileResponse shop = profiles.open(ownerKey);
         tests.start(shop.id(), deep);
         return "redirect:/owner/" + ownerKey + "#tests";
+    }
+
+    /** The technical check: measurements only, no AI. Takes a few seconds. */
+    @org.springframework.web.bind.annotation.GetMapping("/api/owner/{ownerKey}/tech-check")
+    @org.springframework.web.bind.annotation.ResponseBody
+    TechCheck.Report techCheck(@PathVariable UUID ownerKey) {
+        ProfileResponse shop = profiles.open(ownerKey);
+        return techCheck.run(shop.slug());
     }
 
     /** The changes the AI customers' results suggest, for the "Change my website" box. */

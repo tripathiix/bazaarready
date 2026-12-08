@@ -48,11 +48,13 @@ public class OwnerExtrasController {
     private final com.bazaarready.orders.OrderService orders;
     private final DomainNudge domainNudge;
     private final com.bazaarready.profile.ProfileService profiles;
+    private final DomainCheck domainCheck;
 
     OwnerExtrasController(OwnerAccess owners, ExtrasService extras, ChatService chat, FocusGroupService focus,
                           ClaudeClient claude, ObjectMapper json, PaymentService payments,
                           com.bazaarready.orders.OrderService orders, DomainNudge domainNudge,
-                          com.bazaarready.profile.ProfileService profiles) {
+                          com.bazaarready.profile.ProfileService profiles, DomainCheck domainCheck) {
+        this.domainCheck = domainCheck;
         this.profiles = profiles;
         this.domainNudge = domainNudge;
         this.payments = payments;
@@ -157,6 +159,35 @@ public class OwnerExtrasController {
             return "redirect:/owner/" + ownerKey + "?design=bad#change";
         }
         return "redirect:/owner/" + ownerKey + "?design=saved#change";
+    }
+
+    /**
+     * Live "is this name free?" for the Your own domain section: the typed name, or good names made from the
+     * shop's name. Answers come from the official registries (see DomainCheck).
+     */
+    @org.springframework.web.bind.annotation.GetMapping("/owner/{ownerKey}/domain/check")
+    @org.springframework.web.bind.annotation.ResponseBody
+    Map<String, Object> domainCheck(@PathVariable UUID ownerKey, @RequestParam(defaultValue = "") String name) {
+        ProfileResponse shop = owners.open(ownerKey);
+        boolean india = "INR".equals(DomainPrices.codeFor(shop.currency()));
+        String typed = name.strip().toLowerCase(java.util.Locale.ROOT);
+        java.util.List<String> names;
+        if (typed.isEmpty()) {
+            names = DomainCheck.suggestions(shop.name(), india);
+        } else if (DomainCheck.checkable(typed)) {
+            names = java.util.List.of(typed);
+        } else {
+            names = DomainCheck.suggestions(typed, india);
+        }
+        java.util.List<Map<String, Object>> out = new java.util.ArrayList<>();
+        for (DomainCheck.Result r : domainCheck.check(names)) {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("domain", r.domain());
+            m.put("status", r.status().name().toLowerCase(java.util.Locale.ROOT));
+            m.put("godaddy", r.godaddyUrl());
+            out.add(m);
+        }
+        return Map.of("results", out);
     }
 
     // ---- Haggle mode ----

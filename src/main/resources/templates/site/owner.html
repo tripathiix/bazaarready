@@ -177,6 +177,54 @@
         </form>
         <p style="color:var(--muted);font-size:0.92rem;margin-top:0.5rem" th:text="${deepAllowed} ? 'A deep test sends every customer that fits your site. It takes about five to ten minutes, and you can leave this page and come back. You can run one deep test a day.' : 'The deep test for today is used up, or deep tests are busy right now. Try again tomorrow; normal tests work any time.'">Deep test note</p>
 
+        <div class="panel tech-check" style="margin-top:1rem" th:attr="data-url=${'/api/owner/' + ownerKey + '/tech-check'}" data-tech>
+            <div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between">
+                <h3 style="margin:0">Technical check <span class="tc-score" data-tech-score></span></h3>
+                <button type="button" class="btn small outline" data-tech-run>Run the technical check</button>
+            </div>
+            <p style="color:var(--muted);margin:.4rem 0 0">No AI here, only measurements: every page and photo opens, pages are quick and light on mobile data, the site fits phone screens, and photos and form boxes are described. Takes up to half a minute.</p>
+            <ul class="tc-list" data-tech-list aria-live="polite"></ul>
+        </div>
+        <style>
+            .tc-list { list-style: none; padding: 0; margin: .8rem 0 0; display: grid; gap: .45rem; }
+            .tc-list li { display: grid; grid-template-columns: 1.6rem 1fr; gap: .2rem .4rem; }
+            .tc-list .tc-d { grid-column: 2; color: var(--muted); font-size: .92rem; }
+            .tc-score { font-weight: 600; color: var(--brand); margin-left: .4rem; }
+        </style>
+        <script>
+        (function () {
+            var box = document.querySelector('[data-tech]');
+            if (!box) return;
+            var btn = box.querySelector('[data-tech-run]'), list = box.querySelector('[data-tech-list]'), score = box.querySelector('[data-tech-score]');
+            var ICON = { PASS: '✅', WARN: '⚠️', FAIL: '❌' };
+            function run() {
+                btn.disabled = true; btn.textContent = 'Checking…';
+                list.innerHTML = '<li><span></span><span>Opening every page the way a phone would…</span></li>';
+                fetch(box.dataset.url, { headers: { Accept: 'application/json' } })
+                    .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+                    .then(function (d) { try { sessionStorage.setItem('br-tech:' + box.dataset.url, JSON.stringify(d)); } catch (e) {} show(d); })
+                    .catch(function () { list.innerHTML = '<li><span>❌</span><span>The check could not finish. Please try again.</span></li>'; })
+                    .finally(function () { btn.disabled = false; btn.textContent = 'Check again'; });
+            }
+            function show(d) {
+                        list.textContent = '';
+                        score.textContent = d.passed + ' of ' + d.total + ' passed · ' + d.pages + ' pages';
+                        d.items.forEach(function (it) {
+                            var li = document.createElement('li');
+                            var i = document.createElement('span'); i.textContent = ICON[it.level] || ''; li.appendChild(i);
+                            var n = document.createElement('strong'); n.textContent = it.name; li.appendChild(n);
+                            var t = document.createElement('span'); t.className = 'tc-d'; t.textContent = it.detail; li.appendChild(t);
+                            list.appendChild(li);
+                        });
+            }
+            btn.addEventListener('click', run);
+            try { var last = sessionStorage.getItem('br-tech:' + box.dataset.url); if (last) { show(JSON.parse(last)); btn.textContent = 'Check again'; } } catch (e) {}
+            var form = document.querySelector('[data-test-form]');
+            if (form) form.addEventListener('submit', function () { try { sessionStorage.setItem('br-tech-auto', '1'); } catch (e) {} });
+            try { if (sessionStorage.getItem('br-tech-auto')) { sessionStorage.removeItem('br-tech-auto'); run(); } } catch (e) {}
+        })();
+        </script>
+
         <th:block th:if="${run != null}">
             <div class="panel test-summary" th:if="${run.summary() != null}" style="margin-top:1.4rem">
                 <h3 style="margin-top:0">In short</h3>
