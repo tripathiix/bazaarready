@@ -7,6 +7,12 @@
     <style>
         .ox-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; align-items: start; }
         .ox-note { color: var(--muted); }
+        .dom-free { display: grid; gap: .5rem; margin-bottom: 1rem; }
+        .dom-free-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; }
+        .dom-free-list li { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+        .dom-free-list .dn { font-weight: 600; min-width: 12rem; }
+        .dom-free-list .free { color: #1f8a4c; font-weight: 600; }
+        .dom-free-list .taken { color: var(--muted); }
         .ox-ok { background: #dcf3e7; color: #155d3b; }
         .switch-row { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; }
         .switch-row input { width: auto; transform: scale(1.3); }
@@ -94,6 +100,12 @@
     <h2 id="domain-title">🌐 Your own domain</h2>
     <p class="dom-now">Your website runs for free at <strong th:text="'bazaarready.com/s/' + ${shop.slug()}">bazaarready.com/s/name</strong>.
         Want your own name, like <strong data-dom-example>yourshop.com</strong>, on your own server? Here is what it would cost each year, and where every part of the money goes.</p>
+    <div class="panel dom-free" th:attr="data-url=${'/owner/' + ownerKey + '/domain/check'}" data-dom-free>
+        <p style="margin:0"><strong>Is your name free?</strong> Checked live with the official domain registries (.com and .in), then bought at GoDaddy.</p>
+        <ul class="dom-free-list" data-dom-free-list aria-live="polite"><li class="ox-note">Checking names for your shop…</li></ul>
+        <p class="ox-note" style="margin:0">"Looks free" means nobody has registered it right now. GoDaddy confirms it and shows the exact price when you buy.
+            <button type="button" class="linkish" data-dom-free-typed>Check the name typed below</button></p>
+    </div>
     <div class="panel">
         <div class="dom-form">
             <label>Domain name
@@ -567,6 +579,48 @@
                 + 'Titan email: ' + (mail ? n + ' mailbox' + (n > 1 ? 'es' : '') : 'no') + '\n'
                 + 'Estimate: ' + fmt(t1) + ' first year, ' + fmt(t2) + ' each year after (' + c.code + ').';
             $('[data-dom-request]').href = '/contact?topic=' + encodeURIComponent('Own domain and hosting') + '&message=' + encodeURIComponent(summary);
+        }
+        // Live availability, from the registries via the server.
+        var free = document.querySelector('[data-dom-free]');
+        function showFree(q) {
+            if (!free) return;
+            var list = free.querySelector('[data-dom-free-list]');
+            list.innerHTML = '<li class="ox-note">Checking…</li>';
+            fetch(free.dataset.url + (q ? '?name=' + encodeURIComponent(q) : ''), { headers: { Accept: 'application/json' } })
+                .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+                .then(function (d) {
+                    list.textContent = '';
+                    d.results.forEach(function (r) {
+                        var li = document.createElement('li');
+                        var n = document.createElement('span'); n.className = 'dn'; n.textContent = r.domain; li.appendChild(n);
+                        var s = document.createElement('span');
+                        s.className = r.status;
+                        s.textContent = r.status === 'free' ? '✓ Looks free' : r.status === 'taken' ? 'Taken' : 'Could not check';
+                        li.appendChild(s);
+                        if (r.status !== 'taken') {
+                            var a = document.createElement('a'); a.className = 'btn small'; a.target = '_blank'; a.rel = 'noopener';
+                            a.href = r.godaddy; a.textContent = 'Get it at GoDaddy ↗'; li.appendChild(a);
+                            var use = document.createElement('button'); use.type = 'button'; use.className = 'linkish'; use.textContent = 'See the yearly cost';
+                            use.addEventListener('click', function () {
+                                var parts = r.domain.split('.'); name.value = parts.shift();
+                                var want = parts.join('.');
+                                if (want === 'com') tld.value = 'com';
+                                else if (currency().local === '.' + want) tld.value = 'local';
+                                render(); tld.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            });
+                            li.appendChild(use);
+                        }
+                        list.appendChild(li);
+                    });
+                    if (!d.results.length) list.innerHTML = '<li class="ox-note">Type a name below to check it.</li>';
+                })
+                .catch(function () { list.innerHTML = '<li class="ox-note">The registries did not answer. Try again in a minute.</li>'; });
+        }
+        if (free) {
+            free.querySelector('[data-dom-free-typed]').addEventListener('click', function () {
+                showFree((name.value || '').trim() + (tld.value === 'local' ? (currency().local || '.in') : '.com'));
+            });
+            showFree('');
         }
         syncTld();
         [name, privacy, boxes].forEach(function (el) { el.addEventListener('input', render); });
