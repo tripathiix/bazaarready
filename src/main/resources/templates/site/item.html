@@ -17,7 +17,7 @@
             <p class="route" style="font-weight:600;color:var(--brand)" th:if="${item.origin() != null and item.destination() != null}">
                 <span th:text="${item.origin()}">A</span> → <span th:text="${item.destination()}">B</span>
             </p>
-            <p class="lead" th:if="${item.description()}" th:text="${item.description()}">Description</p>
+            <p class="lead" style="white-space: pre-line" th:if="${item.description()}" th:text="${item.description()}">Description</p>
             <p th:if="${item.schedule()}" th:text="${item.schedule()}">Schedule</p>
             <p th:if="${item.note()}"><span class="chip" th:text="${item.note()}">Note</span></p>
             <div class="price" style="margin:1rem 0">
