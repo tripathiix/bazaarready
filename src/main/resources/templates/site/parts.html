@@ -8,6 +8,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">Site</title>
     <meta name="description" th:if="${shop.tagline()}" th:content="${shop.tagline()}">
+    <th:block th:with="ogDesc=${item != null and item.description() != null ? item.description() : shop.tagline()}">
+    <link rel="canonical" th:if="${canonicalUrl != null}" th:href="${canonicalUrl}">
+    <meta name="robots" content="noindex" th:if="${sample}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" th:content="${shop.name()}">
+    <meta property="og:title" th:content="${title}">
+    <meta property="og:description" th:if="${ogDesc != null}" th:content="${ogDesc}">
+    <meta property="og:url" th:if="${canonicalUrl != null}" th:content="${canonicalUrl}">
+    <meta property="og:image" th:if="${ogImage != null}" th:content="${ogImage}">
+    <meta name="twitter:card" content="summary_large_image">
+    <script type="application/ld+json" th:if="${ldJson != null}" th:utext="${ldJson}"></script>
+    </th:block>
     <link rel="stylesheet" th:href="${fontsUrl}">
     <style th:inline="none">
         :root {

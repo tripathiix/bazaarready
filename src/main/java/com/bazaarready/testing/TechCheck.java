@@ -111,6 +111,7 @@ class TechCheck {
         int imagesWithoutAlt = 0;
         int fieldsWithoutLabel = 0;
         boolean adapts = false;
+        boolean homeDescribed = false, homePreview = false, homeData = false;
         long slowest = 0;
         String slowestPage = base;
         int pages = 0;
@@ -134,6 +135,11 @@ class TechCheck {
             Document doc = Jsoup.parse(new String(f.body(), StandardCharsets.UTF_8), origin + path);
             if (doc.selectFirst("meta[name=viewport][content*=width=device-width]") == null) {
                 noViewport.add(path);
+            }
+            if (path.equals(base)) {
+                homeDescribed = doc.selectFirst("meta[name=description]") != null;
+                homePreview = doc.selectFirst("meta[property=og:image]") != null && doc.selectFirst("meta[property=og:title]") != null;
+                homeData = doc.selectFirst("script[type=application/ld+json]") != null;
             }
             if (doc.title().isBlank()) {
                 noTitle.add(path);
@@ -243,6 +249,10 @@ class TechCheck {
         items.add(noTitle.isEmpty()
                 ? new Item("Every page has a title", Level.PASS, "Shown in the browser tab and in search results.")
                 : new Item("Pages without a title", Level.WARN, shortList(noTitle)));
+        items.add(homeDescribed && homePreview && homeData
+                ? new Item("Ready for Google and shared links", Level.PASS, "A search description, a preview photo for WhatsApp and Instagram links, and business details Google can read.")
+                : new Item("Not ready for Google or shared links", Level.WARN, (!homeDescribed ? "No search description. " : "")
+                        + (!homePreview ? "No preview photo for shared links. " : "") + (!homeData ? "No business details for Google." : "")));
         int passed = (int) items.stream().filter(i -> i.level() == Level.PASS).count();
         return new Report(pages, passed, items.size(), items);
     }
