@@ -757,7 +757,7 @@
 
 <footer th:fragment="foot">
     <!-- The living shutter: always on the page, so it can come down live when the owner closes. -->
-    <div class="shutter" data-shutter hidden th:attr="data-open=${openNow},data-reopened=${L.of('reopened')},data-haggle=${ex.haggleOn() + ':' + ex.haggleMaxOff() + ':' + ex.haggleMinQty()}" role="dialog" aria-modal="true" aria-labelledby="shutter-title">
+    <div class="shutter" data-shutter hidden th:attr="data-open=${openNow},data-reopened=${L.of('reopened')},data-haggle-state=${ex.haggleOn() + ':' + ex.haggleMaxOff() + ':' + ex.haggleMinQty()}" role="dialog" aria-modal="true" aria-labelledby="shutter-title">
         <div class="shutter-sign">
             <p class="sign-word" th:text="${L.of('closed_sign')}">Closed</p>
             <h2 id="shutter-title" th:text="${L.of('closed_title')}">We're closed right now</h2>
@@ -984,7 +984,7 @@
             var open = shutter.dataset.open === 'true';
             function seen() { try { return sessionStorage.getItem(SEEN) === '1'; } catch (e) { return false; } }
             function setSeen(v) { try { if (v) sessionStorage.setItem(SEEN, '1'); else sessionStorage.removeItem(SEEN); } catch (e) { /* ignore */ } }
-            var hideTimer, haggle = shutter.dataset.haggle;
+            var hideTimer, haggle = shutter.dataset.haggleState;
             function down(note) {
                 clearTimeout(hideTimer);
                 if (note !== null) shutter.querySelector('[data-note]').textContent = note;
