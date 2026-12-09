@@ -824,7 +824,10 @@
     (function () {
         if (!window.BRLang) return;
         var KEY = "bazaarready.siteLanguage";
-        var page = (document.documentElement.lang || "en").toLowerCase().split("-")[0];
+        // A shop written in Hinglish is marked hi-Latn. It is not Hindi in Devanagari, so Hindi must
+        // still be offered as a translation rather than treated as "already in this language".
+        var tag = (document.documentElement.lang || "en").toLowerCase();
+        var page = tag === "hi-latn" ? "hinglish" : tag.split("-")[0];
         var chosen = null;
         var link = new URLSearchParams(location.search).get("lang");
         try {
@@ -858,7 +861,7 @@
             label.setAttribute("translate", "no");
             var select = document.createElement("select");
             select.setAttribute("aria-label", "Read this site in another language");
-            ["", "en", "hi", "mr", "gu", "bn", "ta", "te", "kn", "ml", "pa", "ur"].forEach(function (code) {
+            ["", "en", "hi", "hinglish", "mr", "gu", "bn", "ta", "te", "kn", "ml", "pa", "ur"].forEach(function (code) {
                 var o = document.createElement("option");
                 o.value = code;
                 o.textContent = code ? BRLang.nativeName(code) : "🌐 Language";
