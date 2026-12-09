@@ -8,9 +8,10 @@ type Recognition = {
   interimResults: boolean;
   onresult: ((event: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
   onend: (() => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   start: () => void;
   stop: () => void;
+  abort: () => void;
 };
 
 type RecognitionConstructor = new () => Recognition;
@@ -22,8 +23,13 @@ function recognitionConstructor(): RecognitionConstructor | undefined {
 
 // Listening stops by itself once the speaker goes quiet: after a short pause following speech,
 // or if nothing is said at all for a while. Tapping the button still stops it at any time.
-const PAUSE_MS = 2200;
-const NOTHING_SAID_MS = 8000;
+// Laptop microphones pick up speech less clearly than phones, so the pauses are generous.
+const PAUSE_MS = 3500;
+const NOTHING_SAID_MS = 12000;
+
+// The browser allows only one recognition at a time across the whole page, so every mic button
+// shares this. Starting a new one first cuts off the old one at once.
+let active: Recognition | null = null;
 
 export function useSpeech(onText: (text: string) => void) {
   const [listening, setListening] = useState(false);
@@ -39,26 +45,42 @@ export function useSpeech(onText: (text: string) => void) {
   function start(lang: string) {
     const Ctor = recognitionConstructor();
     if (!Ctor) return;
+    window.clearTimeout(silence.current);
+    if (active) {
+      // abort() ends the old session straight away; stop() would let it finish in the background
+      // and its late "ended" event used to switch off the new session.
+      const old = active;
+      active = null;
+      old.onend = old.onerror = old.onresult = null;
+      try { old.abort(); } catch { /* already ended */ }
+    }
     const r = new Ctor();
     r.lang = lang;
     r.continuous = true;
     r.interimResults = true; // partial words show the person is still talking
+    const finish = () => {
+      if (recognition.current !== r) return; // an older session ending late: ignore it
+      window.clearTimeout(silence.current);
+      if (active === r) active = null;
+      setListening(false);
+    };
     r.onresult = (event) => {
+      if (recognition.current !== r) return;
       for (let i = event.resultIndex; i < event.results.length; i++) {
         if (event.results[i].isFinal) onText(event.results[i][0].transcript.trim());
       }
       waitForQuiet(PAUSE_MS);
     };
-    r.onend = () => {
-      window.clearTimeout(silence.current);
-      setListening(false);
-    };
-    r.onerror = () => {
-      window.clearTimeout(silence.current);
-      setListening(false);
-    };
+    r.onend = finish;
+    r.onerror = finish;
     recognition.current = r;
-    r.start();
+    active = r;
+    try {
+      r.start();
+    } catch {
+      finish();
+      return;
+    }
     setListening(true);
     waitForQuiet(NOTHING_SAID_MS);
   }

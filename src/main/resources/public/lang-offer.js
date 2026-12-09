@@ -15,6 +15,7 @@
     var DISMISSED = "bazaarready.langOffer";
 
     function nativeName(code) {
+        if (code === "hinglish") return "Hinglish";
         try {
             var name = new Intl.DisplayNames([code], { type: "language" }).of(code);
             if (name && name !== code) return name.charAt(0).toLocaleUpperCase(code) + name.slice(1);
