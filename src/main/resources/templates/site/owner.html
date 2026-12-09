@@ -289,7 +289,7 @@
             </details>
             <p th:if="${!run.running() and run.findings().isEmpty()}">No problems found.</p>
         </th:block>
-        <script th:if="${run != null and run.running()}" th:attr="nonce=${cspNonce}">(function wait() { setTimeout(function () { var a = document.activeElement; var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); var unsent = [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.dataset.edited && f.value; }); if (typing || unsent) { wait(); } else { location.reload(); } }, 4000); })();</script>
+        <script th:if="${run != null and run.running()}" th:attr="nonce=${cspNonce}">(function wait() { setTimeout(function () { var a = document.activeElement; var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); var unsent = [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.dataset.edited && f.value; }); if (typing || unsent) { wait(); } else { (window.ownerReload || function () { location.reload(); })(); } }, 4000); })();</script>
     </section>
 
     <section aria-labelledby="photos-title" id="photos">
@@ -387,6 +387,34 @@
 </main>
 <th:block th:replace="~{site/owner-extras :: script}"></th:block>
 <script th:attr="nonce=${cspNonce}">
+// While a test or check runs, the page reloads every few seconds. Reloading used to jump back to
+// the #tests anchor and then drift as late content loaded, so the page "scrolled by itself".
+// Now the reload remembers which section was at the top of the screen and puts it back there,
+// unless the owner has started scrolling in the meantime.
+(function () {
+    var key = "ownerScroll:" + location.pathname;
+    var saved = sessionStorage.getItem(key);
+    if (saved) {
+        sessionStorage.removeItem(key);
+        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+        var spot = JSON.parse(saved), moved = false;
+        ["wheel", "touchstart", "keydown"].forEach(function (e) { window.addEventListener(e, function () { moved = true; }, { once: true, passive: true }); });
+        var put = function () {
+            var el = spot.id && document.getElementById(spot.id);
+            if (!moved) window.scrollTo(0, el ? el.getBoundingClientRect().top + window.scrollY - spot.off : spot.y);
+        };
+        put(); window.addEventListener("load", put); setTimeout(put, 700);
+    }
+    window.ownerReload = function () {
+        var top = null;
+        [].forEach.call(document.querySelectorAll("main section[id]"), function (s) { if (s.getBoundingClientRect().top <= 120) top = s; });
+        sessionStorage.setItem(key, JSON.stringify({ id: top ? top.id : null, off: top ? top.getBoundingClientRect().top : 0, y: window.scrollY }));
+        history.replaceState(null, "", location.pathname + location.search);
+        location.reload();
+    };
+})();
+</script>
+<script th:attr="nonce=${cspNonce}">
 // Arrived from "Test my site" after signing in: start the test they asked for, once.
 (function () {
     var params = new URLSearchParams(location.search);
@@ -414,7 +442,7 @@
     });
 })();
 </script>
-<script th:if="${checksRunning}" th:attr="nonce=${cspNonce}">(function wait() { setTimeout(function () { var a = document.activeElement; var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); var unsent = [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.dataset.edited && f.value; }); if (typing || unsent) { wait(); } else { location.reload(); } }, 4000); })();</script>
+<script th:if="${checksRunning}" th:attr="nonce=${cspNonce}">(function wait() { setTimeout(function () { var a = document.activeElement; var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); var unsent = [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.dataset.edited && f.value; }); if (typing || unsent) { wait(); } else { (window.ownerReload || function () { location.reload(); })(); } }, 4000); })();</script>
 <script th:attr="nonce=${cspNonce}">
 document.addEventListener("input", function (event) { if (event.target && event.target.dataset) event.target.dataset.edited = "1"; });
 document.addEventListener("submit", function (event) {
