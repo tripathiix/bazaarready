@@ -58,6 +58,9 @@ public class ShopOrder {
     private long totalPaise;
 
     /** The delivery charge included in the total; 0 when delivery is free or not charged. */
+    @Column(name = "customer_email")
+    private String customerEmail;
+
     @Column(name = "delivery_paise", nullable = false)
     private long deliveryPaise;
 
@@ -118,6 +121,8 @@ public class ShopOrder {
     public Kind getKind() { return kind; }
     public String getCustomerName() { return customerName; }
     public String getCustomerPhone() { return customerPhone; }
+    public String getCustomerEmail() { return customerEmail; }
+    public void setCustomerEmail(String customerEmail) { this.customerEmail = customerEmail; }
     public String getAddress() { return address; }
     public String getNote() { return note; }
     public LocalDate getBookingDate() { return bookingDate; }

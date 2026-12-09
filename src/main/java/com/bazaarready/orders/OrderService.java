@@ -36,7 +36,10 @@ public class OrderService {
     private final EnquiryRepository enquiries;
     private final ObjectMapper json;
 
-    OrderService(ShopOrderRepository orders, EnquiryRepository enquiries, ObjectMapper json) {
+    private final OrderMailer mailer;
+
+    OrderService(ShopOrderRepository orders, EnquiryRepository enquiries, ObjectMapper json, OrderMailer mailer) {
+        this.mailer = mailer;
         this.orders = orders;
         this.enquiries = enquiries;
         this.json = json;
@@ -117,8 +120,23 @@ public class OrderService {
     @Transactional
     public ShopOrder markPaid(UUID businessId, UUID orderId) {
         ShopOrder order = find(businessId, orderId);
+        boolean wasPaid = order.getStatus() == ShopOrder.Status.PAID;
         order.markPaid();
+        if (!wasPaid) {
+            mailer.paid(order);
+        }
         return order;
+    }
+
+    /** Saves the customer's email on a new order or booking and sends their confirmation. */
+    @Transactional
+    public void confirmByEmail(UUID businessId, UUID orderId, String email) {
+        if (!OrderMailer.looksLikeEmail(email)) {
+            return;
+        }
+        ShopOrder order = find(businessId, orderId);
+        order.setCustomerEmail(email.trim());
+        mailer.placed(order, linesOf(order));
     }
 
     @Transactional(readOnly = true)

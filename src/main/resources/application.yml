@@ -67,6 +67,7 @@ bazaarready:
   smtp:
     host: ${SMTP_HOST:smtpout.secureserver.net}
     port: ${SMTP_PORT:465}
+    starttls: ${SMTP_STARTTLS:true}
     username: ${SMTP_USERNAME:support@bazaarready.com}
     password: ${SMTP_PASSWORD:}
     to: ${SUPPORT_EMAIL:support@bazaarready.com}

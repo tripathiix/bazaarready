@@ -46,6 +46,11 @@
                 <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="20" required th:value="${form != null ? form.get('phone') : ''}">
                 <p class="field-error" th:if="${errors != null and errors.containsKey('phone')}" th:text="${L.of(errors.get('phone'))}">Error</p>
             </div>
+            <div th:classappend="${errors != null and errors.containsKey('email')} ? 'has-error'">
+                <label for="email" th:text="${L.of('email_optional')}">Email (optional, for your confirmation)</label>
+                <input id="email" name="email" type="email" autocomplete="email" maxlength="120" th:value="${form != null ? form.get('email') : ''}">
+                <p class="field-error" th:if="${errors != null and errors.containsKey('email')}" th:text="${L.of(errors.get('email'))}">Error</p>
+            </div>
         </div>
         <div th:classappend="${errors != null and errors.containsKey('address')} ? 'has-error'">
             <label for="address" th:text="${L.of('address')}">Delivery address</label>

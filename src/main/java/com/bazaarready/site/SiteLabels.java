@@ -58,6 +58,8 @@ public final class SiteLabels {
         put("delivery_date", "Preferred delivery date (optional)");
         put("err_required", "Please fill this in.");
         put("err_phone", "Enter a phone number with at least 6 digits.");
+        put("email_optional", "Email (optional, for your confirmation)");
+        put("err_email", "Please check the email address.");
         put("err_date", "Choose a date from today onwards.");
         put("check_below", "Some details need fixing. See the highlighted fields.");
         put("whatsapp_number", "WhatsApp number");
