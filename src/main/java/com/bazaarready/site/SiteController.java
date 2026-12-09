@@ -280,7 +280,7 @@ class SiteController {
     @PostMapping("/s/{slug}/checkout")
     String checkout(@PathVariable String slug, @RequestParam String name, @RequestParam String phone,
                     @RequestParam String address, @RequestParam(required = false) String note,
-                    @RequestParam(required = false) String deliveryDate,
+                    @RequestParam(required = false) String deliveryDate, @RequestParam(required = false) String email,
                     @RequestParam String cart, @RequestParam(defaultValue = "") String deals, Model model) {
         String sampleStop = sampleStop(slug);
         if (sampleStop != null) {
@@ -298,6 +298,9 @@ class SiteController {
         if (isBlank(address)) {
             errors.put("address", "err_required");
         }
+        if (!isBlank(email) && !com.bazaarready.orders.OrderMailer.looksLikeEmail(email.trim())) {
+            errors.put("email", "err_email");
+        }
         if (!isBlank(deliveryDate) && (wanted == null || wanted.isBefore(LocalDate.now()))) {
             errors.put("deliveryDate", "err_date");
         }
@@ -314,6 +317,7 @@ class SiteController {
             form.put("address", clip(address, 300));
             form.put("note", clip(note, 300));
             form.put("deliveryDate", clip(deliveryDate, 10));
+            form.put("email", clip(email, 120));
             model.addAttribute("form", form);
             return "site/cart";
         }
@@ -329,6 +333,9 @@ class SiteController {
                     payments.delivery(shop.id())::chargeFor);
         } catch (IllegalArgumentException e) {
             return "redirect:/s/" + slug + "/cart";
+        }
+        if (!isBlank(email)) {
+            orders.confirmByEmail(shop.id(), order.getId(), email);
         }
         return "redirect:/s/" + slug + "/pay/" + order.getId();
     }
@@ -443,7 +450,8 @@ class SiteController {
     @PostMapping("/s/{slug}/book")
     String placeBooking(@PathVariable String slug, @RequestParam UUID item, @RequestParam String date,
                         @RequestParam(required = false) String time, @RequestParam String name,
-                        @RequestParam String phone, @RequestParam(required = false) String note, Model model) {
+                        @RequestParam String phone, @RequestParam(required = false) String note,
+                        @RequestParam(required = false) String email, Model model) {
         String sampleStop = sampleStop(slug);
         if (sampleStop != null) {
             return sampleStop;
@@ -460,6 +468,9 @@ class SiteController {
         if (!looksLikePhone(phone)) {
             errors.put("phone", "err_phone");
         }
+        if (!isBlank(email) && !com.bazaarready.orders.OrderMailer.looksLikeEmail(email.trim())) {
+            errors.put("email", "err_email");
+        }
         if (!errors.isEmpty()) {
             common(slug, model, "book");
             model.addAttribute("selected", item);
@@ -472,11 +483,15 @@ class SiteController {
             form.put("name", clip(name, 80));
             form.put("phone", clip(phone, 20));
             form.put("note", clip(note, 300));
+            form.put("email", clip(email, 120));
             model.addAttribute("form", form);
             return "site/book";
         }
         ShopOrder booking = orders.placeBooking(shop, item, day, clip(time, 40),
                 new Customer(clip(name, 80), clip(phone, 20), null, clip(note, 300)));
+        if (!isBlank(email)) {
+            orders.confirmByEmail(shop.id(), booking.getId(), email);
+        }
         return "redirect:/s/" + slug + "/order/" + booking.getId();
     }
 

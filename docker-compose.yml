@@ -26,6 +26,9 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       APP_DOMAIN: ${APP_DOMAIN:-localhost}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      SMTP_HOST: ${SMTP_HOST:-smtpout.secureserver.net}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
       SMTP_USERNAME: ${SMTP_USERNAME:-support@bazaarready.com}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
