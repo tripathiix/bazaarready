@@ -191,7 +191,7 @@
             .tc-list .tc-d { grid-column: 2; color: var(--muted); font-size: .92rem; }
             .tc-score { font-weight: 600; color: var(--brand); margin-left: .4rem; }
         </style>
-        <script>
+        <script th:attr="nonce=${cspNonce}">
         (function () {
             var box = document.querySelector('[data-tech]');
             if (!box) return;
