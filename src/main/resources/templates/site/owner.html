@@ -161,17 +161,19 @@
             </div>
             <button class="btn">Check it</button>
         </form>
+        <div data-live="collab-results">
         <div class="panel" th:each="c : ${pastedChecks}" style="margin-top:1rem">
             <p style="margin:0"><strong th:text="${c.sender() != null and !c.sender().isBlank() ? c.sender() : 'No sender given'}">Sender</strong></p>
             <details><summary>The message</summary><p style="white-space:pre-wrap" th:text="${c.body()}">Body</p></details>
             <div th:replace="~{site/parts :: verdict(${c})}"></div>
+        </div>
         </div>
     </section>
 
     <section aria-labelledby="tests-title" id="tests">
         <h2 id="tests-title">Test my site</h2>
         <p style="color:var(--muted)">Ten AI customers try your site, chosen from forty. Four always do the main job: a quick order or booking, someone who makes mistakes, someone who checks every number, and a gift or group buyer. Six more are picked for your site, such as a bargainer if you allow haggling, visitors who read Spanish, Chinese or Arabic, a careful buyer checking whether to trust you, a blind visitor using a screen reader, someone on slow phone data or someone with no email. Each test meets different people. It takes two or three minutes, and their test orders and messages are removed afterwards.</p>
-        <form method="post" data-test-form th:attr="data-running=${run != null and run.running()}" th:action="${'/owner/' + ownerKey + '/test'}" style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center">
+        <form method="post" data-test-form data-live="test-form" th:attr="data-running=${run != null and run.running()}" th:action="${'/owner/' + ownerKey + '/test'}" style="display:flex;flex-wrap:wrap;gap:0.6rem;align-items:center">
             <button class="btn" th:disabled="${run != null and run.running()}" th:text="${run != null and run.running()} ? 'Testing…' : (${run == null} ? 'Test my site' : 'Test again')">Test my site</button>
             <button class="btn outline" name="deep" value="true" th:disabled="${(run != null and run.running()) or !deepAllowed}">Deep test: everyone who fits (up to 40)</button>
         </form>
@@ -225,6 +227,7 @@
         })();
         </script>
 
+        <div data-live="test-run">
         <th:block th:if="${run != null}">
             <div class="panel test-summary" th:if="${run.summary() != null}" style="margin-top:1.4rem">
                 <h3 style="margin-top:0">In short</h3>
@@ -246,7 +249,7 @@
                 <div>
                     <h3>Tests passed</h3>
                     <p class="amount" th:text="${run.passed() + ' of ' + run.total()}">0 of 3</p>
-                    <p th:if="${run.running()}" style="color:var(--muted)">Still testing. This page refreshes by itself.</p>
+                    <p th:if="${run.running()}" style="color:var(--muted)">Still testing. This page updates by itself.</p>
                 </div>
                 <div>
                     <h3>Problems found</h3>
@@ -289,7 +292,7 @@
             </details>
             <p th:if="${!run.running() and run.findings().isEmpty()}">No problems found.</p>
         </th:block>
-        <script th:if="${run != null and run.running()}" th:attr="nonce=${cspNonce}">(function wait() { setTimeout(function () { var a = document.activeElement; var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); var unsent = [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.dataset.edited && f.value; }); if (typing || unsent) { wait(); } else { (window.ownerReload || function () { location.reload(); })(); } }, 4000); })();</script>
+        </div>
     </section>
 
     <section aria-labelledby="photos-title" id="photos">
@@ -386,32 +389,36 @@
     </section>
 </main>
 <th:block th:replace="~{site/owner-extras :: script}"></th:block>
+<span hidden data-live-running th:if="${(run != null and run.running()) or checksRunning}"></span>
 <script th:attr="nonce=${cspNonce}">
-// While a test or check runs, the page reloads every few seconds. Reloading used to jump back to
-// the #tests anchor and then drift as late content loaded, so the page "scrolled by itself".
-// Now the reload remembers which section was at the top of the screen and puts it back there,
-// unless the owner has started scrolling in the meantime.
+// While a test or a collab check runs, only the parts marked data-live are refreshed every few
+// seconds. The page itself never reloads, so it stays exactly where the owner has scrolled.
 (function () {
-    var key = "ownerScroll:" + location.pathname;
-    var saved = sessionStorage.getItem(key);
-    if (saved) {
-        sessionStorage.removeItem(key);
-        if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-        var spot = JSON.parse(saved), moved = false;
-        ["wheel", "touchstart", "keydown"].forEach(function (e) { window.addEventListener(e, function () { moved = true; }, { once: true, passive: true }); });
-        var put = function () {
-            var el = spot.id && document.getElementById(spot.id);
-            if (!moved) window.scrollTo(0, el ? el.getBoundingClientRect().top + window.scrollY - spot.off : spot.y);
-        };
-        put(); window.addEventListener("load", put); setTimeout(put, 700);
+    if (!document.querySelector("[data-live-running]")) return;
+    function busy() {
+        var a = document.activeElement;
+        if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return true;
+        return [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.dataset.edited && f.value; });
     }
-    window.ownerReload = function () {
-        var top = null;
-        [].forEach.call(document.querySelectorAll("main section[id]"), function (s) { if (s.getBoundingClientRect().top <= 120) top = s; });
-        sessionStorage.setItem(key, JSON.stringify({ id: top ? top.id : null, off: top ? top.getBoundingClientRect().top : 0, y: window.scrollY }));
-        history.replaceState(null, "", location.pathname + location.search);
-        location.reload();
-    };
+    function swap(html) {
+        var fresh = new DOMParser().parseFromString(html, "text/html");
+        [].forEach.call(document.querySelectorAll("[data-live]"), function (el) {
+            var next = fresh.querySelector('[data-live="' + el.dataset.live + '"]');
+            if (!next) return;
+            if (el.innerHTML !== next.innerHTML) el.innerHTML = next.innerHTML;
+            [].forEach.call(next.attributes, function (at) { el.setAttribute(at.name, at.value); });
+        });
+        return !!fresh.querySelector("[data-live-running]");
+    }
+    (function poll() {
+        setTimeout(function () {
+            if (busy()) { poll(); return; }
+            fetch(location.pathname, { credentials: "same-origin", cache: "no-store" })
+                .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+                .then(function (html) { if (swap(html)) poll(); })
+                .catch(function () { poll(); });
+        }, 4000);
+    })();
 })();
 </script>
 <script th:attr="nonce=${cspNonce}">
@@ -442,7 +449,6 @@
     });
 })();
 </script>
-<script th:if="${checksRunning}" th:attr="nonce=${cspNonce}">(function wait() { setTimeout(function () { var a = document.activeElement; var typing = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); var unsent = [].some.call(document.querySelectorAll("textarea, input[type=text], input:not([type])"), function (f) { return f.dataset.edited && f.value; }); if (typing || unsent) { wait(); } else { (window.ownerReload || function () { location.reload(); })(); } }, 4000); })();</script>
 <script th:attr="nonce=${cspNonce}">
 document.addEventListener("input", function (event) { if (event.target && event.target.dataset) event.target.dataset.edited = "1"; });
 document.addEventListener("submit", function (event) {
