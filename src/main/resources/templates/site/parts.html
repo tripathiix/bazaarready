@@ -757,7 +757,7 @@
 
 <footer th:fragment="foot">
     <!-- The living shutter: always on the page, so it can come down live when the owner closes. -->
-    <div class="shutter" data-shutter hidden th:attr="data-open=${openNow},data-reopened=${L.of('reopened')}" role="dialog" aria-modal="true" aria-labelledby="shutter-title">
+    <div class="shutter" data-shutter hidden th:attr="data-open=${openNow},data-reopened=${L.of('reopened')},data-haggle=${ex.haggleOn() + ':' + ex.haggleMaxOff() + ':' + ex.haggleMinQty()}" role="dialog" aria-modal="true" aria-labelledby="shutter-title">
         <div class="shutter-sign">
             <p class="sign-word" th:text="${L.of('closed_sign')}">Closed</p>
             <h2 id="shutter-title" th:text="${L.of('closed_title')}">We're closed right now</h2>
@@ -984,7 +984,9 @@
             var open = shutter.dataset.open === 'true';
             function seen() { try { return sessionStorage.getItem(SEEN) === '1'; } catch (e) { return false; } }
             function setSeen(v) { try { if (v) sessionStorage.setItem(SEEN, '1'); else sessionStorage.removeItem(SEEN); } catch (e) { /* ignore */ } }
+            var hideTimer, haggle = shutter.dataset.haggle;
             function down(note) {
+                clearTimeout(hideTimer);
                 if (note !== null) shutter.querySelector('[data-note]').textContent = note;
                 shutter.hidden = false;
                 if (bar) bar.hidden = false;
@@ -993,13 +995,24 @@
             }
             function up() {
                 shutter.classList.remove('down');
-                setTimeout(function () { shutter.hidden = true; }, reduce ? 0 : 1400);
+                clearTimeout(hideTimer);
+                hideTimer = setTimeout(function () { shutter.hidden = true; }, reduce ? 0 : 1400);
             }
             if (!open && !seen()) down(null);
             shutter.querySelector('[data-browse]').addEventListener('click', function () { setSeen(true); up(); });
-            setInterval(function () {
+            // Checked every few seconds, and at once when the visitor comes back to this tab or page,
+            // so opening or closing in the dashboard shows here straight away.
+            function check() {
                 if (document.hidden) return;
                 fetch('/s/' + slug + '/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+                    // Haggle mode switched in the dashboard: reload to add or remove the offer buttons,
+                    // but never while the visitor is bargaining or typing.
+                    if (haggle === undefined) haggle = s.haggle;
+                    else if (s.haggle !== haggle) {
+                        var a = document.activeElement, dlg = document.querySelector('[data-haggle-dialog]');
+                        var busy = (dlg && dlg.open) || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+                        if (!busy) { location.reload(); return; }
+                    }
                     if (s.open === open) return;
                     open = s.open;
                     if (!open) { setSeen(false); down(s.note || ''); }
@@ -1010,7 +1023,11 @@
                         pill.textContent = open ? pill.dataset.openText : pill.dataset.closedText;
                     }
                 }).catch(function () { /* try again later */ });
-            }, 12000);
+            }
+            setInterval(check, 5000);
+            document.addEventListener('visibilitychange', check);
+            window.addEventListener('pageshow', function (e) { if (e.persisted) check(); });
+            window.addEventListener('focus', check);
         })();
 
         // ---- Haggle mode: a short bargaining chat; the server decides the lowest price. ----

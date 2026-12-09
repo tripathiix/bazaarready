@@ -46,7 +46,7 @@ class ShopperController {
         this.chat = chat;
     }
 
-    /** Polled every so often by open pages, so the shutter comes down live when the owner closes. */
+    /** Polled every few seconds by open pages, so the shutter and haggle mode follow the owner's switches live. */
     @GetMapping("/s/{slug}/status")
     ResponseEntity<Map<String, Object>> status(@PathVariable String slug) {
         ProfileResponse shop = profiles.getBySlug(slug);
@@ -54,6 +54,8 @@ class ShopperController {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("open", ex.openNow());
         body.put("note", ex.closedNote());
+        // So an open page can notice the owner switching haggle mode on or off and refresh itself.
+        body.put("haggle", ex.haggleOn() + ":" + ex.haggleMaxOff() + ":" + ex.haggleMinQty());
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(body);
     }
 
