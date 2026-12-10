@@ -12,6 +12,7 @@
     <h1 th:text="${'Hi ' + me.name()}">Hi</h1>
     <p class="lead">Your websites. Open the dashboard to see orders and messages, test with AI customers, check collabs and make changes.</p>
     <div class="card">
+        <p th:if="${param.deleted != null}" role="status" style="margin:0 0 .8rem">The draft was deleted.</p>
         <p th:if="${sites.isEmpty()}" style="margin:0">No websites yet. <a href="/">Build your first one</a>.</p>
         <table th:unless="${sites.isEmpty()}">
             <thead><tr><th>Website</th><th>Status</th><th></th></tr></thead>

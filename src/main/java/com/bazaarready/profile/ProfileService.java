@@ -134,6 +134,17 @@ public class ProfileService {
         business.setTheme(theme);
     }
 
+    /** Deletes a site only while it is still a draft. Rows that belong to it go with it (on delete cascade). */
+    @Transactional
+    public boolean deleteDraft(UUID id) {
+        Business business = find(id);
+        if (business.getStatus() != Business.Status.DRAFT) {
+            return false;
+        }
+        businesses.delete(business);
+        return true;
+    }
+
     @Transactional
     public ProfileResponse publish(UUID id) {
         Business business = find(id);
