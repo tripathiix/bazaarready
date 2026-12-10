@@ -100,6 +100,21 @@ public class OwnerExtrasController {
 
     // ---- Living shutter ----
 
+    /** Publishes a draft from its dashboard (for drafts left unpublished in the builder). */
+    @PostMapping("/owner/{ownerKey}/publish")
+    String publishDraft(@PathVariable UUID ownerKey) {
+        ProfileResponse shop = owners.open(ownerKey);
+        profiles.publish(shop.id());
+        return "redirect:/owner/" + ownerKey + "?published";
+    }
+
+    /** Deletes a site that was never published. Live sites are never deleted here. */
+    @PostMapping("/owner/{ownerKey}/delete-draft")
+    String deleteDraft(@PathVariable UUID ownerKey) {
+        ProfileResponse shop = owners.open(ownerKey);
+        return profiles.deleteDraft(shop.id()) ? "redirect:/account?deleted" : "redirect:/owner/" + ownerKey;
+    }
+
     @PostMapping("/owner/{ownerKey}/shutter/toggle")
     String toggle(@PathVariable UUID ownerKey, @RequestParam boolean open, @RequestParam(defaultValue = "") String note) {
         ProfileResponse shop = owners.open(ownerKey);

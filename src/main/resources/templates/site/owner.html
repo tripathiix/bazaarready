@@ -12,6 +12,20 @@
             <form method="post" th:action="@{/logout}" style="display:inline"><button class="btn small outline">Sign out</button></form>
         </p>
         <h1 id="title" style="color:var(--brand)" th:text="${shop.name()}">Name</h1>
+        <div th:if="${shop.status().name() == 'DRAFT'}" role="status" style="margin-top:1rem;padding:.9rem 1rem;border:2px solid #b45309;border-radius:12px;background:#fff7ed;color:#3b2306">
+            <p style="margin:0 0 .6rem"><strong>This website is a draft.</strong> Customers can't see it yet.</p>
+            <div style="display:flex;gap:.6rem;flex-wrap:wrap;align-items:flex-start">
+                <form method="post" th:action="${'/owner/' + ownerKey + '/publish'}"><button class="btn" type="submit">Publish it now</button></form>
+                <details>
+                    <summary class="btn outline" style="cursor:pointer;list-style:none">Delete this draft</summary>
+                    <form method="post" th:action="${'/owner/' + ownerKey + '/delete-draft'}" style="margin-top:.5rem">
+                        <p style="margin:0 0 .4rem">This deletes the draft and everything in it. It can't be undone.</p>
+                        <button class="btn" type="submit" style="background:#b91c1c;border-color:#b91c1c;color:#fff">Yes, delete it</button>
+                    </form>
+                </details>
+            </div>
+        </div>
+        <p th:if="${param.published != null and shop.status().name() == 'PUBLISHED'}" role="status" style="margin-top:1rem;padding:.7rem 1rem;border-radius:12px;background:#ecfdf5;color:#064e3b"><strong>Your website is live.</strong> <a th:href="${base}" target="_blank" rel="noopener">Open it</a></p>
         <p class="demo" role="note" style="margin-top:1rem">This page is private. Anyone with this link can see your orders, so do not share it.</p>
         <nav class="owner-tabs" aria-label="Owner tools">
             <a href="#shutter" th:text="${openNow} ? '🏪 Open' : '🏪 Closed'">🏪 Open</a>
